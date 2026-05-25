@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>APEX — CJ Lopez</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#E24B4A;--rd:#A32D2D;
+  --g1:linear-gradient(135deg,#E24B4A,#A32D2D);
+  --g2:linear-gradient(135deg,#E24B4A,#D85A30);
+  --g3:linear-gradient(135deg,#A32D2D,#501313);
+  --g5:linear-gradient(135deg,#E24B4A,#7F77DD);
+  --g6:linear-gradient(135deg,#E24B4A,#D4537E);
+  --g7:linear-gradient(135deg,#378ADD,#E24B4A);
+  --bg:#0A0A0A;--s1:#141414;--s2:#1E1E1E;--s3:#282828;
+  --b1:rgba(255,255,255,0.08);--b2:rgba(255,255,255,0.14);
+  --t1:#F0F0F0;--t2:#A0A0A0;--t3:#666;
+  --r:10px;--rl:14px;
+}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--t1);min-height:100vh}
+.app{max-width:720px;margin:0 auto;padding-bottom:60px}
+/* HEADER */
+.hdr{background:var(--g1);padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;background:rgba(255,255,255,0.18);border-radius:9px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.3);font-size:17px}
+.logo-text{font-size:20px;font-weight:700;color:#fff;letter-spacing:.14em}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.7);letter-spacing:.06em}
+.hdr-time{font-size:22px;font-weight:600;color:#fff;letter-spacing:-.5px}
+.hdr-date{font-size:11px;color:rgba(255,255,255,.7);text-align:right;margin-top:1px}
+/* NAV */
+.nav{background:var(--g3);display:flex;overflow-x:auto;scrollbar-width:none;position:sticky;top:70px;z-index:99}
+.nav::-webkit-scrollbar{display:none}
+.nb{flex-shrink:0;padding:.5rem .8rem;font-size:10px;font-weight:600;color:rgba(255,255,255,.45);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;letter-spacing:.05em;transition:color .15s}
+.nb svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nb.active,.nb:hover{color:#fff}.nb.active{border-bottom-color:#fff}
+/* PAGES */
+.page{display:none;padding:1rem 1.25rem;animation:fi .18s ease}
+.page.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--b1);margin-bottom:1rem;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tb{flex-shrink:0;padding:.55rem .7rem;font-size:10px;font-weight:600;color:var(--t3);border-bottom:2px solid transparent;background:none;border-top:none;border-left:none;border-right:none;cursor:pointer;letter-spacing:.05em;white-space:nowrap}
+.tb.active{color:var(--red);border-bottom-color:var(--red)}
+/* TOGGLE */
+.toggle{display:flex;background:var(--s2);border-radius:var(--r);padding:3px;margin-bottom:1rem}
+.tob{flex:1;padding:.42rem;font-size:12px;font-weight:600;text-align:center;cursor:pointer;border:none;border-radius:8px;background:none;color:var(--t2);transition:all .15s}
+.tob.active{background:var(--g1);color:#fff}
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--rl);padding:.875rem 1rem;margin-bottom:6px}
+.fcard{background:var(--s2);border:1px solid var(--b2);border-radius:var(--rl);padding:1rem;margin-bottom:1rem}
+/* STAT GRIDS */
+.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:1rem}
+.sg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:1rem}
+.sg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:1rem}
+.st{border-radius:var(--r);padding:.72rem;text-align:center}
+.st.g{background:var(--g1)}.st.g .sl{color:rgba(255,255,255,.75)}.st.g .sv{color:#fff}.st.g .ss{color:rgba(255,255,255,.65)}
+.st.p{background:var(--s2)}.st.p .sl,.st.p .ss{color:var(--t3)}.st.p .sv{color:var(--t1)}
+.sl{font-size:10px;margin-bottom:3px;font-weight:600;letter-spacing:.05em}
+.sv{font-size:18px;font-weight:700;line-height:1}
+.ss{font-size:10px;margin-top:2px}
+/* TILE GRID */
+.tg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:1rem}
+.tile{border-radius:var(--rl);padding:.875rem .75rem;cursor:pointer;text-align:center;border:none;transition:transform .15s,opacity .15s}
+.tile:hover{transform:translateY(-2px);opacity:.9}
+.tile .ti{font-size:19px;display:block;margin-bottom:4px}
+.tile .tn{font-size:10px;font-weight:700;color:#fff;letter-spacing:.06em}
+.tile .ts{font-size:10px;color:rgba(255,255,255,.75);margin-top:2px}
+/* FORMS */
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.fr.full{grid-template-columns:1fr}
+.fr.three{grid-template-columns:1fr 1fr 1fr}
+.fl{font-size:11px;color:var(--t2);margin-bottom:4px;font-weight:500}
+input,select,textarea{width:100%;font-size:13px;background:var(--s1);border:1px solid var(--b2);border-radius:8px;padding:7px 10px;color:var(--t1);font-family:inherit;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--red)}
+select option{background:var(--s2)}
+textarea{resize:none}
+.fa{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.fa button{font-size:12px;padding:6px 14px}
+button{font-family:inherit;cursor:pointer;transition:opacity .15s,transform .1s}
+button:active{transform:scale(.97)}
+.bp{background:var(--g1);color:#fff;border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:600}
+.bs{background:var(--s2);color:var(--t1);border:1px solid var(--b2);border-radius:8px;padding:7px 16px;font-size:12px;font-weight:500}
+.bfull{width:100%;padding:10px;font-size:13px;font-weight:600}
+.bai{background:var(--g5);color:#fff;border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:600;width:100%;margin-top:.5rem}
+.badd{width:100%;padding:7px;font-size:12px;color:var(--t2);background:none;border:1px dashed var(--b2);border-radius:8px;margin-top:4px}
+.badd:hover{background:var(--s2)}
+.bi{background:none;border:none;padding:4px;color:var(--t3);font-size:14px;border-radius:6px}
+.bi:hover{background:var(--s2);color:var(--t1)}
+/* BADGES */
+.badge{display:inline-block;font-size:10px;padding:2px 6px;border-radius:6px;font-weight:600}
+.br{background:rgba(226,75,74,.15);color:#F09595}
+.bb{background:rgba(55,138,221,.15);color:#85B7EB}
+.bgr{background:rgba(29,158,117,.15);color:#5DCAA5}
+.ba{background:rgba(186,117,23,.15);color:#EF9F27}
+.bgray{background:var(--s2);color:var(--t2)}
+/* MIT DOTS */
+.md{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.md.work{background:#378ADD}.md.business{background:#1D9E75}.md.school{background:#BA7517}.md.personal{background:var(--red)}
+/* CHECK CIRCLE */
+.cc{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--b2);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;transition:all .15s}
+.cc.done{background:var(--red);border-color:var(--red);color:#fff}
+/* NEWS */
+.ni{background:var(--s1);border:1px solid var(--b1);border-radius:var(--rl);padding:.72rem 1rem;margin-bottom:6px}
+.ntag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.ntag.google-ads{color:var(--red)}.ntag.business{color:#5DCAA5}.ntag.finance{color:#EF9F27}.ntag.sports{color:#85B7EB}
+.nh{font-size:13px;color:var(--t1);line-height:1.45;font-weight:500}
+.nm{font-size:11px;color:var(--t3);margin-top:3px}
+/* SPINNER */
+.spin{width:14px;height:14px;border:1.5px solid var(--b2);border-top-color:var(--red);border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* AI BOX */
+.aibox{background:var(--s2);border-radius:var(--rl);padding:1rem}
+.aimsg-wrap{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:.75rem}
+.aimsg{font-size:13px;line-height:1.5;padding:.6rem .875rem;border-radius:var(--rl);max-width:90%}
+.aimsg.user{background:var(--g1);color:#fff;align-self:flex-end;border-radius:var(--rl) var(--rl) 4px var(--rl)}
+.aimsg.bot{background:var(--s1);color:var(--t1);align-self:flex-start;border:1px solid var(--b1)}
+/* IMPORT */
+.impz{border:1.5px dashed rgba(226,75,74,.4);border-radius:var(--rl);padding:1.25rem;text-align:center;cursor:pointer;margin-bottom:1rem}
+.impz:hover{background:rgba(226,75,74,.06)}
+/* PLAN CARD */
+.pc{background:var(--s1);border:1px solid var(--b1);border-radius:var(--rl);padding:.875rem 1rem;margin-bottom:6px}
+.pd{font-size:10px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+/* PROGRESS */
+.pt{background:var(--s3);border-radius:100px;overflow:hidden}
+.pf{border-radius:100px;transition:width .3s}
+/* WEEK DOTS */
+.wd{flex:1;height:6px;border-radius:100px}
+.wd.done{background:var(--red)}.wd.today{background:#378ADD}.wd.empty{background:var(--s3)}
+/* MISC */
+.slab{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);margin:1rem 0 .5rem}
+.slab:first-child{margin-top:0}
+.greet{padding:.72rem 0 .5rem;font-size:15px;font-weight:600}
+.empty{text-align:center;padding:1.5rem;color:var(--t3);font-size:13px}
+.tdsp{font-size:50px;font-weight:700;color:var(--red);letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.swdsp{font-size:22px;font-weight:700;color:var(--red);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.wgcard{background:linear-gradient(135deg,rgba(29,158,117,.15),rgba(29,158,117,.08));border:1px solid rgba(29,158,117,.25);border-radius:var(--rl);padding:1rem;margin-bottom:1rem}
+.ring{position:relative;display:flex;align-items:center;justify-content:center}
+.ring svg{position:absolute;top:0;left:0}
+.hsbanner{border-radius:var(--rl);padding:.72rem 1rem;margin-bottom:1rem;display:flex;align-items:center;gap:10px}
+.cfgbanner{position:fixed;top:0;left:0;right:0;background:#E24B4A;color:#fff;padding:8px 20px;font-size:12px;z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cfgbanner a{color:#fff;font-weight:700;text-decoration:underline}
+.cfgbanner button{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;padding:3px 10px;border-radius:6px;cursor:pointer;font-size:11px}
+</style>
+</head>
+<body>
+<div class="cfgbanner" id="cfgb">
+  ⚡ <strong>APEX setup needed:</strong> fill in CONFIG at top of script with your Supabase + Anthropic keys — <a href="SETUP.md" target="_blank">see SETUP.md</a>
+  <button onclick="document.getElementById('cfgb').style.display='none'">dismiss</button>
+</div>
+<div class="app" style="padding-top:42px">
+<div class="hdr">
+  <div class="logo"><div class="logo-mark">⚡</div><div><div class="logo-text">APEX</div><div class="logo-sub">CJ Lopez · life dashboard</div></div></div>
+  <div style="text-align:right"><div class="hdr-time" id="htime">--:--</div><div class="hdr-date" id="hdate"></div></div>
+</div>
+<nav class="nav" id="mainnav">
+  <button class="nb active" onclick="gp('home',this)"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>home</button>
+  <button class="nb" onclick="gp('prod',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>tasks</button>
+  <button class="nb" onclick="gp('work',this)"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>work</button>
+  <button class="nb" onclick="gp('biz',this)"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>biz</button>
+  <button class="nb" onclick="gp('school',this)"><svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>school</button>
+  <button class="nb" onclick="gp('finance',this)"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>finance</button>
+  <button class="nb" onclick="gp('health',this)"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>health</button>
+  <button class="nb" onclick="gp('fitness',this)"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>fitness</button>
+  <button class="nb" onclick="gp('nutrition',this)"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>nutrition</button>
+</nav>
+<!-- HOME PAGE -->
+<div id="page-home" class="page active">
+  <div class="greet" id="hgreet">good morning, CJ 👋</div>
+  <div class="slab">today's plan — MITs</div>
+  <div id="home-mits"></div>
+  <button class="badd" onclick="toggleMitForm()">+ add MIT</button>
+  <div id="mit-form" style="display:none;margin-top:6px">
+    <div class="fcard">
+      <div class="fr"><div><div class="fl">task</div><input type="text" id="hmi-text" placeholder="most important task"/></div><div><div class="fl">category</div><select id="hmi-cat"><option value="work">work</option><option value="business">business</option><option value="school">school</option><option value="personal">personal</option></select></div></div>
+      <div class="fa"><button class="bs" onclick="cancelMit()">cancel</button><button class="bp" onclick="addMit()">add</button></div>
+    </div>
+  </div>
+  <div class="slab" style="margin-top:1.25rem">sections</div>
+  <div class="tg">
+    <button class="tile" style="background:var(--g1)" onclick="gp('prod',nb(1))"><span class="ti">⏱</span><div class="tn">TASKS</div><div class="ts" id="tprod">—</div></button>
+    <button class="tile" style="background:var(--g2)" onclick="gp('work',nb(2))"><span class="ti">💼</span><div class="tn">WORK</div><div class="ts" id="twork">—</div></button>
+    <button class="tile" style="background:var(--g6)" onclick="gp('biz',nb(3))"><span class="ti">🚀</span><div class="tn">BIZ</div><div class="ts" id="tbiz">—</div></button>
+    <button class="tile" style="background:var(--g5)" onclick="gp('school',nb(4))"><span class="ti">🎓</span><div class="tn">SCHOOL</div><div class="ts" id="tschool">summer</div></button>
+    <button class="tile" style="background:var(--g7)" onclick="gp('finance',nb(5))"><span class="ti">💰</span><div class="tn">FINANCE</div><div class="ts" id="tfin">—</div></button>
+    <button class="tile" style="background:linear-gradient(135deg,#D4537E,#A32D2D)" onclick="gp('health',nb(6))"><span class="ti">❤️</span><div class="tn">HEALTH</div><div class="ts" id="thealth">—</div></button>
+    <button class="tile" style="background:linear-gradient(135deg,#E24B4A,#BA7517)" onclick="gp('fitness',nb(7))"><span class="ti">⚡</span><div class="tn">FITNESS</div><div class="ts" id="tfit">—</div></button>
+    <button class="tile" style="background:linear-gradient(135deg,#639922,#E24B4A)" onclick="gp('nutrition',nb(8))"><span class="ti">🥗</span><div class="tn">NUTRITION</div><div class="ts" id="tnut">—</div></button>
+  </div>
+  <div class="slab" style="display:flex;align-items:center;justify-content:space-between"><span>today's news</span><button class="bs" onclick="loadNews()" style="font-size:10px;padding:3px 10px">↺ refresh</button></div>
+  <div id="news-feed"><div style="display:flex;align-items:center;gap:8px;padding:1rem;font-size:13px;color:var(--t2)"><span class="spin"></span> fetching...</div></div>
+</div>
+<!-- PRODUCTIVITY PAGE -->
+<div id="page-prod" class="page">
+  <div class="tabs"><button class="tb active" onclick="ptab('tasks',this)">TASKS</button><button class="tb" onclick="ptab('timer',this)">TIMER</button><button class="tb" onclick="ptab('sw',this)">STOPWATCH</button><button class="tb" onclick="ptab('cal',this)">CALENDAR</button></div>
+  <div id="pt-tasks">
+    <div class="sg"><div class="st g"><div class="sl">MITs</div><div class="sv" id="ps-mit">0</div></div><div class="st p"><div class="sl">TOTAL</div><div class="sv" id="ps-tot">0</div></div><div class="st p"><div class="sl">DONE</div><div class="sv" id="ps-done">0</div></div></div>
+    <div id="padd-form" style="display:none"><div class="fcard">
+      <div class="fr full"><div class="fl">task name</div><input type="text" id="pt-name" placeholder="what needs to get done?"/></div>
+      <div class="fr"><div><div class="fl">est. time</div><input type="text" id="pt-est" placeholder="30 min"/></div><div><div class="fl">deadline</div><input type="date" id="pt-dl"/></div></div>
+      <div class="fr"><div><div class="fl">category</div><select id="pt-cat"><option value="work">work</option><option value="business">business</option><option value="school">school</option><option value="personal">personal</option></select></div><div><div class="fl">priority</div><select id="pt-pri"><option value="mit">MIT</option><option value="normal">normal</option><option value="later">later</option></select></div></div>
+      <div class="fa"><button class="bs" onclick="document.getElementById('padd-form').style.display='none'">cancel</button><button class="bp" onclick="addProdTask()">add</button></div>
+    </div></div>
+    <div class="slab">most important tasks</div><div id="pmit-list"></div>
+    <div class="slab">today</div><div id="pnorm-list"></div>
+    <div class="slab">later this week</div><div id="plater-list"></div>
+    <button class="badd" onclick="document.getElementById('padd-form').style.display='block'">+ add task</button>
+  </div>
+  <div id="pt-timer" style="display:none">
+    <div class="card" style="text-align:center;padding:1.5rem">
+      <div style="font-size:13px;color:var(--t2);margin-bottom:.5rem">task: <strong id="tmr-name" style="color:var(--t1)">none</strong></div>
+      <div class="tdsp" id="tmr-disp">00:00</div>
+      <div style="font-size:11px;color:var(--t3);margin:.5rem 0" id="tmr-status">set a task and duration</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:.75rem"><button class="bp" onclick="tmrStart()" id="tmr-start">start</button><button class="bs" onclick="tmrPause()" id="tmr-pause" style="display:none">pause</button><button class="bs" onclick="tmrReset()">reset</button></div>
+    </div>
+    <div class="slab">select task</div>
+    <select style="width:100%;margin-bottom:.75rem" id="tmr-sel" onchange="tmrSelTask()"><option value="">— pick a task —</option></select>
+    <div class="fr"><div><div class="fl">minutes</div><input type="number" id="tmr-m" placeholder="25" min="1" max="180"/></div><div><div class="fl">seconds</div><input type="number" id="tmr-s" placeholder="0" min="0" max="59"/></div></div>
+    <button class="bp bfull" onclick="tmrSet()" style="margin-top:8px">set timer</button>
+  </div>
+  <div id="pt-sw" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem">
+      <div class="card" style="text-align:center"><div style="font-size:10px;color:var(--t3);font-weight:600;margin-bottom:4px">WORK</div><div class="swdsp" id="sww">0:00:00</div><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="bp" style="font-size:11px;padding:4px 12px" onclick="swTog('work')" id="sww-btn">start</button><button class="bs" style="font-size:11px;padding:4px 12px" onclick="swRes('work')">reset</button></div></div>
+      <div class="card" style="text-align:center"><div style="font-size:10px;color:var(--t3);font-weight:600;margin-bottom:4px">BUSINESS</div><div class="swdsp" id="swb">0:00:00</div><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="bp" style="font-size:11px;padding:4px 12px" onclick="swTog('business')" id="swb-btn">start</button><button class="bs" style="font-size:11px;padding:4px 12px" onclick="swRes('business')">reset</button></div></div>
+      <div class="card" style="text-align:center"><div style="font-size:10px;color:var(--t3);font-weight:600;margin-bottom:4px">SCHOOL</div><div class="swdsp" id="swsc">0:00:00</div><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="bp" style="font-size:11px;padding:4px 12px" onclick="swTog('school')" id="swsc-btn">start</button><button class="bs" style="font-size:11px;padding:4px 12px" onclick="swRes('school')">reset</button></div></div>
+      <div class="card" style="text-align:center"><div style="font-size:10px;color:var(--t3);font-weight:600;margin-bottom:4px">PERSONAL</div><div class="swdsp" id="swp">0:00:00</div><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="bp" style="font-size:11px;padding:4px 12px" onclick="swTog('personal')" id="swp-btn">start</button><button class="bs" style="font-size:11px;padding:4px 12px" onclick="swRes('personal')">reset</button></div></div>
+    </div>
+    <div class="card" style="text-align:center"><div style="font-size:10px;color:var(--t3);font-weight:600;margin-bottom:4px">TOTAL PRODUCTIVE TIME</div><div style="font-size:36px;font-weight:700;color:var(--red);letter-spacing:-1px;font-variant-numeric:tabular-nums" id="sw-total">0:00:00</div><button class="bs" onclick="swResAll()" style="margin-top:10px;font-size:12px">reset all</button></div>
+  </div>
+  <div id="pt-cal" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem"><button class="bi" onclick="calPrev()">◀</button><div style="font-size:14px;font-weight:600" id="cal-title"></div><button class="bi" onclick="calNext()">▶</button></div>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:3px" id="cal-hdr"></div>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px" id="cal-grid"></div>
+    <div id="cal-detail" style="margin-top:1rem;display:none"><div class="slab" id="cal-dlbl"></div><div id="cal-dtasks"></div></div>
+  </div>
+</div>
+<!-- WORK PAGE -->
+<div id="page-work" class="page">
+  <div class="tabs"><button class="tb active" onclick="wtab('today',this)">TODAY</button><button class="tb" onclick="wtab('all',this)">ALL TASKS</button><button class="tb" onclick="wtab('prep',this)">MORNING PREP</button></div>
+  <div id="wt-today">
+    <div id="w-hardstop"></div>
+    <div class="sg"><div class="st g"><div class="sl">TODAY'S</div><div class="sv" id="wk-t">0</div></div><div class="st p"><div class="sl">DONE</div><div class="sv" id="wk-d">0</div></div><div class="st p"><div class="sl">OVERDUE</div><div class="sv" id="wk-o">0</div></div></div>
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem"><div><div style="font-size:10px;color:var(--t3);font-weight:600;margin-bottom:2px">WORK TIME TODAY</div><div class="swdsp" id="wksw-disp">0:00:00</div></div><div style="display:flex;gap:6px"><button class="bp" onclick="wkSwTog()" id="wksw-btn" style="font-size:12px">start</button><button class="bs" onclick="wkSwRes()" style="font-size:12px">reset</button></div></div>
+    <div class="slab">due today</div><div id="wk-due"></div>
+    <div class="slab">upcoming</div><div id="wk-up"></div>
+    <button class="badd" onclick="wtab('all',document.querySelectorAll('#page-work .tb')[1]);showWAdd()">+ add task</button>
+  </div>
+  <div id="wt-all" style="display:none">
+    <div id="wadd-form" style="display:none"><div class="fcard">
+      <div class="fr full"><div class="fl">task name</div><input type="text" id="wt-name" placeholder="what needs to get done?"/></div>
+      <div class="fr"><div><div class="fl">deadline</div><input type="date" id="wt-dl"/></div><div><div class="fl">priority</div><select id="wt-pri"><option value="high">high</option><option value="medium" selected>medium</option><option value="low">low</option></select></div></div>
+      <div class="fr full"><div class="fl">notes</div><input type="text" id="wt-notes" placeholder="any context?"/></div>
+      <div class="fa"><button class="bs" onclick="document.getElementById('wadd-form').style.display='none'">cancel</button><button class="bp" onclick="addWorkTask()">add</button></div>
+    </div></div>
+    <div id="wall-list"></div>
+    <button class="badd" onclick="showWAdd()">+ add task</button>
+  </div>
+  <div id="wt-prep" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem"><div class="slab" style="margin:0">MORNING PREP</div><button class="bs" onclick="resetPrep()" style="font-size:11px;padding:3px 10px">reset</button></div>
+    <div class="pt" style="height:6px;margin-bottom:.5rem"><div class="pf" id="prep-bar" style="width:0%;background:var(--red)"></div></div>
+    <div style="font-size:11px;color:var(--t2);margin-bottom:.75rem" id="prep-lbl">0 of 4</div>
+    <div class="card" id="prep-list"></div>
+    <button class="bai" onclick="extAI('Help me plan today\'s work tasks for my 7am-3pm day.')">plan today with AI ↗</button>
+  </div>
+</div>
+<!-- BUSINESS PAGE -->
+<div id="page-biz" class="page">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;padding:.5rem 0"><div style="width:36px;height:36px;background:var(--g1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px">🚀</div><div><div style="font-size:15px;font-weight:700">CJ Service Ads</div><div style="font-size:11px;color:var(--t3)">Google Ads consulting</div></div></div>
+  <div class="tabs"><button class="tb active" onclick="biztab('ov',this)">OVERVIEW</button><button class="tb" onclick="biztab('pro',this)">PROMOTE</button><button class="tb" onclick="biztab('bld',this)">BUILD</button><button class="tb" onclick="biztab('del',this)">DELIVER</button><button class="tb" onclick="biztab('dump',this)">BRAIN DUMP</button></div>
+  <div id="biz-ov"><div class="sg"><div class="st g"><div class="sl">PROMOTE</div><div class="sv" id="bs-pro">0</div><div class="ss">open</div></div><div class="st p"><div class="sl">BUILD</div><div class="sv" id="bs-bld">0</div><div class="ss">open</div></div><div class="st p"><div class="sl">DELIVER</div><div class="sv" id="bs-del">0</div><div class="ss">open</div></div></div><div id="biz-ov-lanes"></div><button class="bai" onclick="extAI('Help me focus CJ Service Ads across Promote, Build, Deliver.')">AI focus advice ↗</button></div>
+  <div id="biz-pro" style="display:none"><div style="background:rgba(226,75,74,.1);border:1px solid rgba(226,75,74,.25);border-radius:var(--rl);padding:.72rem 1rem;margin-bottom:1rem;font-size:12px;color:#F09595"><strong>promote</strong> — website → outbound → social (LinkedIn, Reddit)</div><div id="bizadd-pro" style="display:none"></div><div id="bizlist-pro"></div><button class="badd" onclick="openBizForm('pro')">+ add task</button></div>
+  <div id="biz-bld" style="display:none"><div style="background:var(--s2);border:1px solid var(--b1);border-radius:var(--rl);padding:.72rem 1rem;margin-bottom:1rem;font-size:12px;color:var(--t2)"><strong>build</strong> — systems, delivery, offer, sales strategy</div><div id="bizadd-bld" style="display:none"></div><div id="bizlist-bld"></div><button class="badd" onclick="openBizForm('bld')">+ add task</button></div>
+  <div id="biz-del" style="display:none"><div style="background:var(--s2);border:1px solid var(--b1);border-radius:var(--rl);padding:.72rem 1rem;margin-bottom:1rem;font-size:12px;color:var(--t2)"><strong>deliver</strong> — client work</div><div id="bizadd-del" style="display:none"></div><div id="bizlist-del"></div><button class="badd" onclick="openBizForm('del')">+ add task</button></div>
+  <div id="biz-dump" style="display:none"><div style="font-size:13px;color:var(--t2);margin-bottom:.75rem">capture ideas — convert to tasks when ready.</div><div style="display:flex;gap:8px;margin-bottom:1rem"><input type="text" id="dump-inp" placeholder="what's on your mind?" style="flex:1"/><button class="bp" onclick="addDump()">capture</button></div><div id="dump-list"></div><button class="bai" onclick="extAI('Turn my CJ Service Ads brain dump into Promote, Build, or Deliver tasks.')">turn ideas into tasks ↗</button></div>
+</div>
+<!-- SCHOOL PAGE -->
+<div id="page-school" class="page">
+  <div style="background:var(--g1);border-radius:var(--rl);padding:.875rem 1rem;margin-bottom:1rem;display:flex;align-items:center;gap:10px"><span style="font-size:20px">☀️</span><div><div style="font-size:13px;font-weight:700;color:#fff">summer break</div><div style="font-size:11px;color:rgba(255,255,255,.75)">ready for fall · ISU</div></div></div>
+  <div class="tabs"><button class="tb active" onclick="schtab('ov',this)">OVERVIEW</button><button class="tb" onclick="schtab('assign',this)">ASSIGNMENTS</button><button class="tb" onclick="schtab('grades',this)">GRADES</button><button class="tb" onclick="schtab('plans',this)">STUDY PLANS</button></div>
+  <div id="sch-ov"><div class="sg4"><div class="st p"><div class="sl">CLASSES</div><div class="sv">5</div></div><div class="st p"><div class="sl">ASSIGNS</div><div class="sv" id="sch-ac">0</div></div><div class="st p"><div class="sl">OVERDUE</div><div class="sv" id="sch-oc">0</div></div><div class="st p"><div class="sl">AVG GRADE</div><div class="sv" id="sch-ag">—</div></div></div><div id="sch-class-ov"></div><button class="bai" onclick="extAI('Help me plan a study routine for 5 ISU classes while working full time 7am-3pm.')">plan my semester ↗</button></div>
+  <div id="sch-assign" style="display:none">
+    <div id="sch-aform" style="display:none"><div class="fcard">
+      <div class="fr full"><div class="fl">assignment name</div><input type="text" id="sa-name" placeholder="e.g. Chapter 5 Essay"/></div>
+      <div class="fr"><div><div class="fl">class</div><select id="sa-class"></select></div><div><div class="fl">due date</div><input type="date" id="sa-due"/></div></div>
+      <div class="fr three"><div><div class="fl">pts possible</div><input type="number" id="sa-pts" placeholder="100"/></div><div><div class="fl">pts earned</div><input type="number" id="sa-earned" placeholder="—"/></div><div><div class="fl">status</div><select id="sa-status"><option value="pending">pending</option><option value="in-progress">in progress</option><option value="submitted">submitted</option><option value="graded">graded</option></select></div></div>
+      <div class="fa"><button class="bs" onclick="document.getElementById('sch-aform').style.display='none'">cancel</button><button class="bp" onclick="addAssign()">add</button></div>
+    </div></div>
+    <div id="sch-alist"></div>
+    <button class="badd" onclick="openAssignForm()">+ add assignment</button>
+  </div>
+  <div id="sch-grades" style="display:none"><div id="sch-glist"></div><button class="bai" onclick="extAI('Help me set up my school section with real class names from my syllabus.')">set up with syllabus ↗</button></div>
+  <div id="sch-plans" style="display:none">
+    <div class="fcard"><div class="fr full"><div class="fl">select assignment</div><select id="plan-sel"><option value="">— pick —</option></select></div><div class="fr full"><div class="fl">extra context</div><input type="text" id="plan-ctx" placeholder="e.g. 10 page paper, chapters 1-6"/></div><div class="fa"><button class="bp" onclick="genPlan()">generate plan ↗</button></div></div>
+    <div id="sch-plist"></div>
+  </div>
+</div>
+<!-- FINANCE PAGE -->
+<div id="page-finance" class="page">
+  <div class="toggle"><button class="tob active" onclick="finSide('per',this)">PERSONAL</button><button class="tob" onclick="finSide('biz',this)">BUSINESS</button></div>
+  <div id="fin-per">
+    <div class="tabs"><button class="tb active" onclick="fintab('budget',this)">BUDGET</button><button class="tb" onclick="fintab('exp',this)">EXPENSES</button><button class="tb" onclick="fintab('subs',this)">SUBS</button><button class="tb" onclick="fintab('save',this)">SAVINGS</button><button class="tb" onclick="fintab('inv',this)">INVESTING</button><button class="tb" onclick="fintab('adv',this)">AI ADVISOR</button></div>
+    <div id="fin-budget">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem"><div><div style="font-size:10px;color:var(--t3);font-weight:600">MONTHLY INCOME</div><div style="font-size:22px;font-weight:700;color:var(--red)">$3,586</div></div><div style="text-align:right"><div style="font-size:10px;color:var(--t3);font-weight:600">SPENDING BUDGET</div><div style="font-size:22px;font-weight:700">$2,450</div></div></div>
+      <div class="slab">spending vs budget</div>
+      <div id="fin-budget-cats"><div style="text-align:center;padding:1rem;color:var(--t3)"><span class="spin"></span> loading...</div></div>
+    </div>
+    <div id="fin-exp" style="display:none">
+      <input type="file" id="csv-file" accept=".csv" style="display:none" onchange="importCSV(event)"/>
+      <div class="impz" onclick="document.getElementById('csv-file').click()"><div style="font-size:22px;margin-bottom:6px">📤</div><div style="font-size:13px;color:var(--t2)">import from Rocket Money</div><div style="font-size:11px;color:var(--t3)">upload spending CSV</div></div>
+      <div id="csv-msg" style="display:none;margin-bottom:1rem"></div>
+      <div id="exp-add-form" style="display:none"><div class="fcard">
+        <div class="fr full"><div class="fl">description</div><input type="text" id="fe-name" placeholder="e.g. Walmart"/></div>
+        <div class="fr"><div><div class="fl">amount ($)</div><input type="number" id="fe-amt" placeholder="0.00" step="0.01"/></div><div><div class="fl">date</div><input type="date" id="fe-date"/></div></div>
+        <div class="fr full"><div class="fl">category</div><select id="fe-cat"><option>Shopping</option><option>Dining &amp; Drinks</option><option>Groceries</option><option>Entertainment &amp; Rec.</option><option>Auto &amp; Transport</option><option>Pets</option><option>Software &amp; Tech</option><option>Home &amp; Garden</option><option>Business</option><option>Uncategorized</option></select></div>
+        <div class="fa"><button class="bs" onclick="document.getElementById('exp-add-form').style.display='none'">cancel</button><button class="bp" onclick="addExp()">add</button></div>
+      </div></div>
+      <div id="exp-list"></div>
+      <button class="badd" onclick="document.getElementById('exp-add-form').style.display='block';document.getElementById('fe-date').value=tod()">+ add manually</button>
+    </div>
+    <div id="fin-subs" style="display:none"><div id="subs-list"></div><div class="sg2" style="margin-top:.75rem"><div class="st g"><div class="sl">MONTHLY</div><div class="sv" id="sub-mo">$0</div></div><div class="st p"><div class="sl">ANNUAL</div><div class="sv" id="sub-yr">$0</div></div></div></div>
+    <div id="fin-save" style="display:none"><div id="goals-list"></div><div class="fcard" style="margin-top:.75rem"><div class="fr full"><div class="fl">goal name</div><input type="text" id="sg-name" placeholder="e.g. Emergency Fund"/></div><div class="fr"><div><div class="fl">target ($)</div><input type="number" id="sg-target" placeholder="5000"/></div><div><div class="fl">saved ($)</div><input type="number" id="sg-saved" placeholder="0"/></div></div><div class="fa"><button class="bp" onclick="addGoal()">add goal</button></div></div></div>
+    <div id="fin-inv" style="display:none"><div id="accts-list"></div><div class="fcard" style="margin-top:.75rem"><div class="fr"><div><div class="fl">account</div><select id="inv-acct"><option>Checking</option><option>HYSA</option><option>Brokerage</option><option>401k</option><option>Roth IRA</option></select></div><div><div class="fl">balance ($)</div><input type="number" id="inv-bal" placeholder="0.00"/></div></div><div class="fa"><button class="bp" onclick="updateAcct()">update</button></div></div><div class="sg2"><div class="st g"><div class="sl">TOTAL ASSETS</div><div class="sv" id="inv-tot">$0</div></div><div class="st p"><div class="sl">INVESTED</div><div class="sv" id="inv-inv">$0</div><div class="ss">brokerage+401k+roth</div></div></div></div>
+    <div id="fin-adv" style="display:none">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.75rem"><button class="bs" onclick="askAdv('How am I doing with my budget this month?')" style="font-size:11px">how am I doing?</button><button class="bs" onclick="askAdv('Where am I overspending most?')" style="font-size:11px">overspending?</button><button class="bs" onclick="askAdv('Can I afford a $200 purchase?')" style="font-size:11px">afford $200?</button><button class="bs" onclick="askAdv('Give me 3 ways to cut spending.')" style="font-size:11px">cut spending?</button></div>
+      <div class="aibox"><div class="aimsg-wrap" id="adv-msgs"><div class="aimsg bot">hey CJ! I know your income, budgets, spending. ask anything.</div></div><div style="display:flex;gap:6px"><input type="text" id="adv-inp" placeholder="e.g. can I afford new shoes?" style="flex:1" onkeydown="if(event.key==='Enter')askAdv()"/><button class="bp" onclick="askAdv()">ask</button></div></div>
+    </div>
+  </div>
+  <div id="fin-biz" style="display:none">
+    <div style="background:rgba(29,158,117,.1);border:1px solid rgba(29,158,117,.25);border-radius:var(--rl);padding:.875rem 1rem;margin-bottom:1rem;font-size:12px;color:#5DCAA5"><strong>pre-revenue mode</strong> — tracking startup costs</div>
+    <div class="sg"><div class="st g"><div class="sl">INVESTED</div><div class="sv" id="bf-tot">$0</div><div class="ss">startup</div></div><div class="st p"><div class="sl">THIS MONTH</div><div class="sv" id="bf-mo">$0</div></div><div class="st p"><div class="sl">REVENUE</div><div class="sv" id="bf-rev">$0</div></div></div>
+    <div id="bf-list"></div>
+    <button class="badd" onclick="showBizFinForm()">+ add expense</button>
+    <div id="bf-form" style="display:none;margin-top:6px"><div class="fcard"><div class="fr full"><div class="fl">description</div><input type="text" id="bf-name" placeholder="e.g. domain"/></div><div class="fr"><div><div class="fl">amount ($)</div><input type="number" id="bf-amt" placeholder="0.00" step="0.01"/></div><div><div class="fl">date</div><input type="date" id="bf-date"/></div></div><div class="fr full"><div class="fl">category</div><select id="bf-cat"><option>Software &amp; Tools</option><option>Marketing</option><option>Education</option><option>Equipment</option><option>Professional Services</option><option>Misc</option></select></div><div class="fa"><button class="bs" onclick="document.getElementById('bf-form').style.display='none'">cancel</button><button class="bp" onclick="addBizExp()">add</button></div></div></div>
+  </div>
+</div>
+<!-- HEALTH PAGE -->
+<div id="page-health" class="page">
+  <div class="tabs"><button class="tb active" onclick="htab('today',this)">TODAY</button><button class="tb" onclick="htab('weight',this)">WEIGHT</button><button class="tb" onclick="htab('history',this)">HISTORY</button><button class="tb" onclick="htab('weekly',this)">WEEKLY</button></div>
+  <div id="ht-today">
+    <div id="h-save-banner"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:1.25rem">
+      <div class="ring" style="width:88px;height:88px">
+        <svg width="88" height="88" viewBox="0 0 88 88" style="transform:rotate(-90deg)"><circle cx="44" cy="44" r="36" fill="none" stroke="var(--s3)" stroke-width="7"/><circle cx="44" cy="44" r="36" fill="none" stroke="var(--red)" stroke-width="7" stroke-linecap="round" stroke-dasharray="226" id="h-ring" style="stroke-dashoffset:226;transition:stroke-dashoffset .5s"/></svg>
+        <div style="text-align:center;position:relative"><div style="font-size:23px;font-weight:700" id="h-score">—</div><div style="font-size:10px;color:var(--t3)">score</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;padding:.6rem 0;border-bottom:1px solid var(--b1)"><span style="font-size:17px;width:24px;text-align:center">😴</span><span style="font-size:13px;flex:1">sleep</span><input type="number" id="hl-sleep" placeholder="7.5" min="0" max="24" step="0.5" style="width:70px;text-align:center" oninput="updateHScore()"/><span style="font-size:11px;color:var(--t3)">hrs</span></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:.6rem 0;border-bottom:1px solid var(--b1)"><span style="font-size:17px;width:24px;text-align:center">⚖️</span><span style="font-size:13px;flex:1">weight</span><input type="number" id="hl-weight" placeholder="210" min="100" max="400" step="0.1" style="width:70px;text-align:center" oninput="updateHScore()"/><span style="font-size:11px;color:var(--t3)">lbs</span></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:.6rem 0;border-bottom:1px solid var(--b1)"><span style="font-size:17px;width:24px;text-align:center">🧠</span><span style="font-size:13px">stress</span><div style="flex:1" id="stress-scale"></div></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:.6rem 0"><span style="font-size:17px;width:24px;text-align:center">😊</span><span style="font-size:13px">mood</span><div style="flex:1" id="mood-scale"></div></div>
+    </div>
+    <button class="bp bfull" onclick="saveHealth()">save today's check-in</button>
+  </div>
+  <div id="ht-weight" style="display:none"><div id="h-wgoal"></div><div id="h-wlog"></div></div>
+  <div id="ht-history" style="display:none"><div class="sg4"><div class="st p"><div class="sl">AVG SLEEP</div><div class="sv" id="hh-sleep">—</div></div><div class="st p"><div class="sl">AVG STRESS</div><div class="sv" id="hh-stress">—</div></div><div class="st p"><div class="sl">AVG MOOD</div><div class="sv" id="hh-mood">—</div></div><div class="st p"><div class="sl">CHECK-INS</div><div class="sv" id="hh-cnt">0</div></div></div><div id="h-hist-list"></div></div>
+  <div id="ht-weekly" style="display:none"><div id="h-week-this"></div><div class="slab">previous weeks</div><div id="h-week-prev"></div></div>
+</div>
+<!-- FITNESS PAGE -->
+<div id="page-fitness" class="page">
+  <div class="tabs"><button class="tb active" onclick="fittab('log',this)">LOG WORKOUT</button><button class="tb" onclick="fittab('hist',this)">HISTORY</button><button class="tb" onclick="fittab('plan',this)">PLAN</button><button class="tb" onclick="fittab('stats',this)">STATS</button></div>
+  <div id="fit-log">
+    <div id="fit-streak"></div>
+    <div style="display:flex;gap:5px;margin-bottom:1rem" id="fit-wdots"></div>
+    <div class="fcard">
+      <div class="fr full"><div class="fl">workout name</div><input type="text" id="fw-name" placeholder="e.g. upper body, leg day, 5k run"/></div>
+      <div class="fr"><div><div class="fl">type</div><select id="fw-type"><option value="strength">strength</option><option value="cardio">cardio</option><option value="flexibility">flexibility</option><option value="sports">sports</option><option value="other">other</option></select></div><div><div class="fl">duration (min)</div><input type="number" id="fw-dur" placeholder="45" min="1"/></div></div>
+      <div class="fr"><div><div class="fl">calories burned</div><input type="number" id="fw-cals" placeholder="300"/></div><div><div class="fl">intensity (1-10)</div><input type="number" id="fw-int" placeholder="7" min="1" max="10"/></div></div>
+      <div class="fr full"><div class="fl">notes</div><textarea id="fw-notes" rows="2" placeholder="e.g. bench 3x8 @ 185lbs..."></textarea></div>
+      <div class="fa"><button class="bp" onclick="logWorkout()">log workout</button></div>
+    </div>
+  </div>
+  <div id="fit-hist" style="display:none"><div class="sg"><div class="st g"><div class="sl">THIS MONTH</div><div class="sv" id="fh-cnt">0</div><div class="ss">workouts</div></div><div class="st p"><div class="sl">TOTAL MINS</div><div class="sv" id="fh-mins">0</div></div><div class="st p"><div class="sl">CALS BURNED</div><div class="sv" id="fh-cals">0</div></div></div><div id="fit-hist-list"></div></div>
+  <div id="fit-plan" style="display:none"><div id="fit-plan-list"></div><div class="fcard" style="margin-top:.75rem"><div class="fr"><div><div class="fl">day</div><select id="fp-day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div><div><div class="fl">workout</div><input type="text" id="fp-wo" placeholder="e.g. chest & triceps"/></div></div><div class="fr full"><div class="fl">details</div><input type="text" id="fp-det" placeholder="e.g. 45 min, compound lifts"/></div><div class="fa"><button class="bp" onclick="addFitPlan()">add</button></div></div><button class="bai" onclick="extAI('Build me a weekly workout plan to lose weight and build strength. I work 7am-3pm.')">generate plan with AI ↗</button></div>
+  <div id="fit-stats" style="display:none"><div class="sg"><div class="st g"><div class="sl">STREAK</div><div class="sv" id="fs-str">0</div><div class="ss">days</div></div><div class="st p"><div class="sl">TOTAL WORKOUTS</div><div class="sv" id="fs-tot">0</div></div><div class="st p"><div class="sl">TOTAL CALS</div><div class="sv" id="fs-cals">0</div></div></div></div>
+</div>
+<!-- NUTRITION PAGE -->
+<div id="page-nutrition" class="page">
+  <div class="tabs"><button class="tb active" onclick="nuttab('today',this)">TODAY</button><button class="tb" onclick="nuttab('log',this)">LOG MEAL</button><button class="tb" onclick="nuttab('hist',this)">HISTORY</button><button class="tb" onclick="nuttab('plan',this)">MEAL PLAN</button></div>
+  <div id="nut-today">
+    <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:1rem">
+      <div class="ring" style="width:110px;height:110px">
+        <svg width="110" height="110" viewBox="0 0 110 110" style="transform:rotate(-90deg)"><circle cx="55" cy="55" r="46" fill="none" stroke="var(--s3)" stroke-width="9"/><circle cx="55" cy="55" r="46" fill="none" stroke="var(--red)" stroke-width="9" stroke-linecap="round" stroke-dasharray="289" id="nut-ring" style="stroke-dashoffset:289;transition:stroke-dashoffset .5s"/></svg>
+        <div style="text-align:center;position:relative"><div style="font-size:24px;font-weight:700" id="nut-cals">0</div><div style="font-size:10px;color:var(--t3)">calories</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--t2);margin-top:6px" id="nut-goal-lbl">goal: 2,000 cal</div>
+    </div>
+    <div class="sg"><div class="st p"><div class="sl">PROTEIN</div><div class="sv" id="nt-pro">0</div><div class="ss">g</div></div><div class="st p"><div class="sl">CARBS</div><div class="sv" id="nt-carb">0</div><div class="ss">g</div></div><div class="st p"><div class="sl">FAT</div><div class="sv" id="nt-fat">0</div><div class="ss">g</div></div></div>
+    <div id="nut-meals"></div>
+    <button class="badd" onclick="nuttab('log',document.querySelectorAll('#page-nutrition .tb')[1])">+ log a meal</button>
+  </div>
+  <div id="nut-log" style="display:none"><div class="fcard">
+    <div class="fr full"><div class="fl">meal name</div><input type="text" id="nm-name" placeholder="e.g. chicken & rice"/></div>
+    <div class="fr"><div><div class="fl">meal type</div><select id="nm-type"><option value="breakfast">breakfast</option><option value="lunch">lunch</option><option value="dinner">dinner</option><option value="snack">snack</option></select></div><div><div class="fl">calories</div><input type="number" id="nm-cals" placeholder="500"/></div></div>
+    <div class="fr three"><div><div class="fl">protein (g)</div><input type="number" id="nm-pro" placeholder="30"/></div><div><div class="fl">carbs (g)</div><input type="number" id="nm-carb" placeholder="50"/></div><div><div class="fl">fat (g)</div><input type="number" id="nm-fat" placeholder="15"/></div></div>
+    <div class="fr full"><div class="fl">daily calorie goal</div><input type="number" id="nm-goal" placeholder="2000"/></div>
+    <div class="fa"><button class="bp" onclick="logMeal()">log meal</button></div>
+  </div><button class="bai" onclick="extAI('Help me estimate calories and macros for a meal I just ate.')">estimate with AI ↗</button></div>
+  <div id="nut-hist" style="display:none"><div class="sg"><div class="st g"><div class="sl">AVG CALS</div><div class="sv" id="nh-cals">—</div></div><div class="st p"><div class="sl">AVG PROTEIN</div><div class="sv" id="nh-pro">—</div><div class="ss">g/day</div></div><div class="st p"><div class="sl">DAYS LOGGED</div><div class="sv" id="nh-days">0</div></div></div><div id="nut-hist-list"></div></div>
+  <div id="nut-plan" style="display:none"><div id="nut-plan-list"></div><div class="fcard" style="margin-top:.75rem"><div class="fr"><div><div class="fl">day</div><select id="mp-day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div><div><div class="fl">meal type</div><select id="mp-type"><option value="breakfast">breakfast</option><option value="lunch">lunch</option><option value="dinner">dinner</option><option value="snack">snack</option></select></div></div><div class="fr full"><div class="fl">meal</div><input type="text" id="mp-meal" placeholder="e.g. grilled chicken salad"/></div><div class="fa"><button class="bp" onclick="addMealPlan()">add</button></div></div><button class="bai" onclick="extAI('Build me a high-protein weekly meal plan under 2000 calories for weight loss.')">generate plan ↗</button></div>
+</div>
+</div><!-- end .app -->
+<script>
+// ═══════════════════════════════════════════
+// CONFIG — fill these in before deploying
+// ═══════════════════════════════════════════
+const CFG = {
+  supabaseUrl: 'https://pginqesjjqnlvlxpglhg.supabase.co',
+  supabaseKey: 'sb_publishable_iBeQZo9wDKbWI2AHTgwwcQ_E9p7j0mV',
+  anthropicKey: 'YOUR_ANTHROPIC_API_KEY',
+  userId: 'cj-lopez'
+};
+// ═══════════════════════════════════════════
+// SUPABASE + STORAGE
+// ═══════════════════════════════════════════
+let sb = null;
+function initSB() {
+  if (CFG.supabaseUrl === 'YOUR_SUPABASE_URL') return;
+  try {
+    sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+    document.getElementById('cfgb').style.display = 'none';
+  } catch(e) {}
+}
+async function dbGet(key) {
+  const local = localStorage.getItem('apex_' + key);
+  if (!sb) return local;
+  try {
+    const { data } = await sb.from('apex_data').select('value').eq('user_id', CFG.userId).eq('key', key).single();
+    return data ? data.value : local;
+  } catch(e) { return local; }
+}
+async function dbSet(key, val) {
+  const str = typeof val === 'string' ? val : JSON.stringify(val);
+  localStorage.setItem('apex_' + key, str);
+  if (!sb) return;
+  try { await sb.from('apex_data').upsert({user_id:CFG.userId,key,value:str},{onConflict:'user_id,key'}); } catch(e) {}
+}
+async function loadKey(key, def) {
+  try { const r = await dbGet(key); return r ? JSON.parse(r) : def; } catch(e) { return def; }
+}
+// ═══════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════
+const INCOME = 3586;
+const BCAT = [
+  {n:'Dining & Drinks',b:800,c:'#E24B4A'},
+  {n:'Shopping',b:500,c:'#378ADD'},
+  {n:'Groceries',b:250,c:'#1D9E75'},
+  {n:'Entertainment & Rec.',b:200,c:'#BA7517'},
+  {n:'Auto & Transport',b:200,c:'#7F77DD'},
+  {n:'Everything Else',b:400,c:'#888'}
+];
+const EE = ['Pets','Software & Tech','Home & Garden','Business','Uncategorized','Gas','Fees','Cash & Checks','Insurance','Subscriptions'];
+const DSUBS = [{id:1,n:'Spotify',a:6.99,i:'🎵'},{id:2,n:'Canva',a:15,i:'🎨'},{id:3,n:'Amazon Prime',a:14.99,i:'📦'},{id:4,n:'Claude',a:20,i:'🤖'},{id:5,n:'Rocket Money',a:6.99,i:'💸'}];
+const ACCTS = ['Checking','HYSA','Brokerage','401k','Roth IRA'];
+const AMETA = {Checking:{i:'🏦',t:'checking'},HYSA:{i:'💰',t:'high-yield savings'},Brokerage:{i:'📈',t:'brokerage'},'401k':{i:'🏢',t:'401k'},'Roth IRA':{i:'🌱',t:'roth ira'}};
+const PREP = [{id:'email',l:'check emails',d:'scan inbox, flag urgent'},{id:'slack',l:'check slack',d:'catch up on messages'},{id:'meetings',l:'review meetings',d:'know your calendar'},{id:'plan',l:'plan today\'s tasks',d:'set MITs and work list'}];
+const SCLASSES = [{id:1,n:'class 1',c:'#E24B4A'},{id:2,n:'class 2',c:'#378ADD'},{id:3,n:'class 3',c:'#1D9E75'},{id:4,n:'class 4',c:'#D4537E'},{id:5,n:'class 5',c:'#7F77DD'}];
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let D = {
+  mits:[],prod:[],work:[],biz:[],dump:[],assigns:[],splans:[],
+  fin:{expenses:[],fixed:{rent:0,power:0,internet:0,car_ins:0,storage:0},subs:[...DSUBS],goals:[],accounts:{Checking:0,HYSA:0,Brokerage:0,'401k':0,'Roth IRA':0},bizExp:[],bizRev:[]},
+  health:[],fitness:[],meals:[],fitplan:[],mealplan:[],
+  sw:{work:0,business:0,school:0,personal:0},calgoal:2000,prepDone:{}
+};
+let tmrInt=null,tmrRem=0,tmrRun=false,tmrTid=null;
+let swInts={},swRun={work:false,business:false,school:false,personal:false};
+let wkSwSec=0,wkSwRun=false,wkSwInt=null;
+let calOff=0,selDate=null;
+let hls={stress:null,mood:null};
+let advMsgs=[];
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+const tod = () => new Date().toISOString().slice(0,10);
+const mos = () => new Date().toISOString().slice(0,7);
+const fmt = n => '$'+parseFloat(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fsw = s => { const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60; return h+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'); };
+function gp(page,btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(page==='prod') renderCal();
+  if(page==='finance') { renderBudget(); renderExp(); }
+}
+const nb = i => document.querySelectorAll('.nb')[i];
+function extAI(prompt) { window.open('https://claude.ai/new?q='+encodeURIComponent(prompt),'_blank'); }
+// ═══════════════════════════════════════════
+// LOAD ALL
+// ═══════════════════════════════════════════
+async function loadAll() {
+  D.mits = await loadKey('mits',[]);
+  D.prod = await loadKey('prod',[]);
+  D.work = await loadKey('work',[]);
+  D.biz  = await loadKey('biz',[]);
+  D.dump = await loadKey('dump',[]);
+  D.assigns = await loadKey('assigns',[]);
+  D.splans  = await loadKey('splans',[]);
+  D.health  = await loadKey('health',[]);
+  D.fitness = await loadKey('fitness',[]);
+  D.meals   = await loadKey('meals',[]);
+  D.fitplan = await loadKey('fitplan',[]);
+  D.mealplan= await loadKey('mealplan',[]);
+  const fin = await loadKey('fin',null); if(fin) D.fin={...D.fin,...fin};
+  const swDay = await loadKey('sw_day',null); if(swDay&&swDay.date===tod()) D.sw=swDay.times;
+  const cg = await loadKey('calgoal',null); if(cg) D.calgoal=parseInt(cg)||2000;
+  const prep = await loadKey('prep_day',null); if(prep&&prep.date===tod()) D.prepDone=prep.done||{};
+  renderAll(); buildScales(); loadHTodayVals(); loadNews();
+}
+async function sv(key,val) { await dbSet(key,val); }
+// ═══════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════
+function clock() {
+  const n=new Date(),h=n.getHours(),m=n.getMinutes();
+  const ap=h>=12?'pm':'am',hh=h%12||12;
+  document.getElementById('htime').textContent=hh+':'+String(m).padStart(2,'0')+' '+ap;
+  const days=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  document.getElementById('hdate').textContent=days[n.getDay()]+', '+months[n.getMonth()]+' '+n.getDate();
+  const g=h<12?'good morning':h<17?'good afternoon':'good evening';
+  const el=document.getElementById('hgreet');if(el)el.textContent=g+', CJ 👋';
+}
+// ═══════════════════════════════════════════
+// NEWS
+// ═══════════════════════════════════════════
+async function loadNews() {
+  const el=document.getElementById('news-feed');
+  el.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:1rem;font-size:13px;color:var(--t2)"><span class="spin"></span> fetching...</div>';
+  if(CFG.anthropicKey==='YOUR_ANTHROPIC_API_KEY'){el.innerHTML='<div style="font-size:13px;color:var(--t3);padding:1rem">add your Anthropic API key in CONFIG to enable live news.</div>';return;}
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':CFG.anthropicKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,tools:[{type:'web_search_20250305',name:'web_search'}],system:'Return ONLY a JSON array of 6 news headlines. Each: {"category":"google-ads|business|finance|sports","headline":"under 12 words","source":"name","summary":"one sentence"}. No markdown.',messages:[{role:'user',content:'Get 6 headlines: Google Ads/PPC, business/entrepreneurship, personal finance, American sports. JSON array only.'}]})});
+    const data=await res.json();
+    const txt=data.content.map(i=>i.type==='text'?i.text:'').join('');
+    const s=txt.indexOf('['),e=txt.lastIndexOf(']');
+    const arts=JSON.parse(txt.slice(s,e+1));
+    el.innerHTML=arts.map(a=>`<div class="ni"><div class="ntag ${a.category}">${a.category.replace('-',' ')}</div><div class="nh">${a.headline}</div><div class="nm">${a.source} · ${a.summary}</div></div>`).join('');
+  } catch(e) {el.innerHTML='<div style="font-size:13px;color:var(--t3);padding:1rem">couldn\'t load news — tap refresh.</div>';}
+}
+// ═══════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════
+function renderAll() {
+  renderMits(); renderTiles();
+  renderProd(); renderProdSW();
+  renderWorkToday(); renderWorkAll(); renderPrep();
+  renderBiz();
+  renderSchool();
+  renderBudget(); renderExp(); renderSubs(); renderGoals(); renderAccts(); renderBizFin();
+  renderWGoal(); renderHHist(); renderHWeekly();
+  renderFitStreak(); renderFitHist(); renderFitPlan(); renderFitStats();
+  renderNutToday(); renderNutHist(); renderNutPlan();
+  populateSels();
+}
+// ═══════════════════════════════════════════
+// HOME
+// ═══════════════════════════════════════════
+function renderMits() {
+  const el=document.getElementById('home-mits');
+  if(!D.mits.length){el.innerHTML='<div style="font-size:13px;color:var(--t3);padding:.5rem 0">no MITs yet — add your top priorities.</div>';return;}
+  el.innerHTML=D.mits.map((m,i)=>`<div class="card" style="display:flex;align-items:center;gap:10px;margin-bottom:5px"><div class="md ${m.cat}"></div><span style="font-size:10px;color:var(--t3);min-width:48px;font-weight:600">${m.cat.toUpperCase()}</span><span style="font-size:13px;flex:1;${m.done?'text-decoration:line-through;color:var(--t3)':''}">${m.text}</span><div class="cc ${m.done?'done':''}" onclick="togMit(${i})">${m.done?'✓':''}</div></div>`).join('');
+  const done=D.mits.filter(m=>m.done).length;
+  document.getElementById('tprod').textContent=done+'/'+D.mits.length+' MITs';
+}
+function toggleMitForm(){const f=document.getElementById('mit-form');f.style.display=f.style.display==='none'?'block':'none';if(f.style.display==='block')document.getElementById('hmi-text').focus();}
+function cancelMit(){document.getElementById('mit-form').style.display='none';}
+async function addMit(){const t=document.getElementById('hmi-text').value.trim();if(!t)return;D.mits.push({text:t,cat:document.getElementById('hmi-cat').value,done:false});await sv('mits',D.mits);cancelMit();renderMits();}
+async function togMit(i){D.mits[i].done=!D.mits[i].done;await sv('mits',D.mits);renderMits();}
+function renderTiles(){
+  document.getElementById('twork').textContent=D.work.filter(t=>!t.done&&t.created===tod()).length+' tasks';
+  document.getElementById('tbiz').textContent=D.biz.filter(t=>!t.done).length+' open';
+  const lw=D.health.find(h=>h.weight);document.getElementById('thealth').textContent=lw?lw.weight+' lbs':'—';
+  document.getElementById('tfit').textContent=calcStreak()?calcStreak()+'d streak':'no streak';
+  document.getElementById('tnut').textContent=D.meals.filter(m=>m.date===tod()).reduce((s,m)=>s+m.calories,0)+' cal';
+  document.getElementById('tfin').textContent=fmt(D.fin.expenses.filter(e=>e.date&&e.date.startsWith(mos())).reduce((s,e)=>s+parseFloat(e.amount||0),0))+' spent';
+}
+// ═══════════════════════════════════════════
+// PRODUCTIVITY
+// ═══════════════════════════════════════════
+function ptab(t,btn){document.querySelectorAll('#page-prod .tb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['tasks','timer','sw','cal'].forEach(x=>document.getElementById('pt-'+x).style.display=x===t?'block':'none');if(t==='cal')renderCal();if(t==='timer')renderTmrSel();}
+function rTask(t){const over=t.deadline&&t.deadline<tod()&&!t.done;return`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div class="md ${t.cat}"></div><div style="flex:1;min-width:0"><div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--t3)':''}">${t.name}</div><div style="font-size:10px;color:var(--t3);display:flex;gap:6px;margin-top:2px;flex-wrap:wrap">${t.est?'<span>'+t.est+'</span>':''}${t.deadline?'<span style="color:'+(over?'#F09595':'var(--t3)')+'">'+t.deadline+(over?' ⚠':'')+'</span>':''}<span class="badge bgray">${t.cat}</span></div></div><button class="bi" onclick="togProd(${t.id})">✓</button><button class="bi" onclick="delProd(${t.id})">✕</button></div>`;}
+function renderProd(){
+  const mits=D.prod.filter(t=>t.priority==='mit'),norm=D.prod.filter(t=>t.priority==='normal'),later=D.prod.filter(t=>t.priority==='later');
+  document.getElementById('pmit-list').innerHTML=mits.length?mits.map(rTask).join(''):'<div class="empty">no MITs</div>';
+  document.getElementById('pnorm-list').innerHTML=norm.length?norm.map(rTask).join(''):'<div class="empty">no tasks yet</div>';
+  document.getElementById('plater-list').innerHTML=later.length?later.map(rTask).join(''):'<div class="empty">nothing for later</div>';
+  document.getElementById('ps-mit').textContent=mits.length;
+  document.getElementById('ps-tot').textContent=D.prod.length;
+  document.getElementById('ps-done').textContent=D.prod.filter(t=>t.done).length;
+}
+async function addProdTask(){const n=document.getElementById('pt-name').value.trim();if(!n)return;D.prod.push({id:Date.now(),name:n,est:document.getElementById('pt-est').value,deadline:document.getElementById('pt-dl').value,cat:document.getElementById('pt-cat').value,priority:document.getElementById('pt-pri').value,done:false,created:tod()});await sv('prod',D.prod);document.getElementById('padd-form').style.display='none';['pt-name','pt-est','pt-dl'].forEach(id=>document.getElementById(id).value='');renderProd();}
+async function togProd(id){const t=D.prod.find(t=>t.id===id);if(t){t.done=!t.done;await sv('prod',D.prod);renderProd();}}
+async function delProd(id){D.prod=D.prod.filter(t=>t.id!==id);await sv('prod',D.prod);renderProd();}
+function renderTmrSel(){const s=document.getElementById('tmr-sel');s.innerHTML='<option value="">— pick a task —</option>'+D.prod.filter(t=>!t.done).map(t=>`<option value="${t.id}">${t.name}</option>`).join('');if(tmrTid)s.value=tmrTid;}
+function tmrSelTask(){tmrTid=parseInt(document.getElementById('tmr-sel').value)||null;const t=D.prod.find(t=>t.id===tmrTid);document.getElementById('tmr-name').textContent=t?t.name:'none';}
+function tmrSet(){const m=parseInt(document.getElementById('tmr-m').value)||0,s=parseInt(document.getElementById('tmr-s').value)||0;tmrRem=m*60+s;if(!tmrRem)return;tmrRun=false;clearInterval(tmrInt);document.getElementById('tmr-start').style.display='inline-block';document.getElementById('tmr-pause').style.display='none';renderTmr();document.getElementById('tmr-status').textContent='ready';}
+function tmrStart(){if(!tmrRem)return;tmrRun=true;document.getElementById('tmr-start').style.display='none';document.getElementById('tmr-pause').style.display='inline-block';document.getElementById('tmr-status').textContent='focus mode — you got this';tmrInt=setInterval(()=>{if(tmrRem<=0){clearInterval(tmrInt);document.getElementById('tmr-status').textContent='done!';document.getElementById('tmr-start').style.display='inline-block';document.getElementById('tmr-pause').style.display='none';return;}tmrRem--;renderTmr();},1000);}
+function tmrPause(){clearInterval(tmrInt);tmrRun=false;document.getElementById('tmr-start').style.display='inline-block';document.getElementById('tmr-pause').style.display='none';document.getElementById('tmr-status').textContent='paused';}
+function tmrReset(){clearInterval(tmrInt);tmrRem=0;document.getElementById('tmr-disp').textContent='00:00';document.getElementById('tmr-status').textContent='set a task and duration';document.getElementById('tmr-start').style.display='inline-block';document.getElementById('tmr-pause').style.display='none';}
+function renderTmr(){const m=Math.floor(tmrRem/60),s=tmrRem%60;document.getElementById('tmr-disp').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+async function saveSW(){await dbSet('sw_day',{date:tod(),times:D.sw});}
+const swIds={work:'sww',business:'swb',school:'swsc',personal:'swp'};
+function swTog(cat){if(swRun[cat]){clearInterval(swInts[cat]);swRun[cat]=false;document.getElementById(swIds[cat]+'-btn').textContent='start';}else{['work','business','school','personal'].forEach(c=>{if(swRun[c]){clearInterval(swInts[c]);swRun[c]=false;document.getElementById(swIds[c]+'-btn').textContent='start';}});swRun[cat]=true;document.getElementById(swIds[cat]+'-btn').textContent='stop';swInts[cat]=setInterval(()=>{D.sw[cat]++;renderProdSW();saveSW();},1000);}}
+function swRes(cat){clearInterval(swInts[cat]);swRun[cat]=false;D.sw[cat]=0;document.getElementById(swIds[cat]+'-btn').textContent='start';renderProdSW();saveSW();}
+function swResAll(){['work','business','school','personal'].forEach(c=>swRes(c));}
+function renderProdSW(){document.getElementById('sww').textContent=fsw(D.sw.work);document.getElementById('swb').textContent=fsw(D.sw.business);document.getElementById('swsc').textContent=fsw(D.sw.school);document.getElementById('swp').textContent=fsw(D.sw.personal);document.getElementById('sw-total').textContent=fsw(Object.values(D.sw).reduce((a,b)=>a+b,0));}
+function renderCal(){
+  const now=new Date(),base=new Date(now.getFullYear(),now.getMonth()+calOff,1);
+  const yr=base.getFullYear(),mo=base.getMonth();
+  const mns=['january','february','march','april','may','june','july','august','september','october','november','december'];
+  document.getElementById('cal-title').textContent=mns[mo]+' '+yr;
+  const ds=['su','mo','tu','we','th','fr','sa'];
+  document.getElementById('cal-hdr').innerHTML=ds.map(d=>`<div style="font-size:10px;color:var(--t3);text-align:center;padding:3px 0;font-weight:600">${d}</div>`).join('');
+  const fd=new Date(yr,mo,1).getDay(),dim=new Date(yr,mo+1,0).getDate(),today=tod();
+  let html='';for(let i=0;i<fd;i++)html+='<div></div>';
+  for(let d=1;d<=dim;d++){
+    const ds2=yr+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const tasks=[...D.prod,...D.work].filter(t=>t.deadline===ds2);
+    const isTod=ds2===today,isSel=ds2===selDate;
+    html+=`<div style="min-height:56px;background:var(--s2);border-radius:8px;padding:4px;cursor:pointer;border:${isTod?'1px solid var(--red)':isSel?'1px solid #378ADD':'1px solid transparent'}" onclick="selDay('${ds2}')"><div style="font-size:10px;font-weight:600;color:${isTod?'var(--red)':'var(--t2)'};margin-bottom:2px">${d}</div>${tasks.slice(0,2).map(t=>`<div style="font-size:9px;background:var(--s1);border-radius:2px;padding:1px 3px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:2px solid var(--red)">${t.name}</div>`).join('')}${tasks.length>2?`<div style="font-size:9px;color:var(--t3)">+${tasks.length-2}</div>`:''}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+  if(selDate){
+    const tasks=[...D.prod,...D.work].filter(t=>t.deadline===selDate);
+    document.getElementById('cal-dlbl').textContent=selDate;
+    document.getElementById('cal-dtasks').innerHTML=tasks.length?tasks.map(t=>`<div class="card" style="margin-bottom:4px;font-size:13px">${t.name}</div>`).join(''):'<div class="empty">no tasks this day</div>';
+    document.getElementById('cal-detail').style.display='block';
+  }
+}
+function selDay(d){selDate=d;renderCal();}
+function calPrev(){calOff--;renderCal();}
+function calNext(){calOff++;renderCal();}
+// ═══════════════════════════════════════════
+// WORK
+// ═══════════════════════════════════════════
+function wtab(t,btn){document.querySelectorAll('#page-work .tb').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');['today','all','prep'].forEach(x=>document.getElementById('wt-'+x).style.display=x===t?'block':'none');}
+function showWAdd(){document.getElementById('wadd-form').style.display='block';document.getElementById('wt-name').focus();}
+function renderWHardStop(){
+  const h=new Date().getHours();const el=document.getElementById('w-hardstop');
+  if(h>=15){el.innerHTML=`<div class="hsbanner" style="background:rgba(29,158,117,.1);border:1px solid rgba(29,158,117,.3)"><span style="font-size:18px">✅</span><div><div style="font-size:13px;font-weight:600;color:#5DCAA5">work day complete</div><div style="font-size:11px;color:#1D9E75">close work tabs and recharge.</div></div></div>`;}
+  else{const min=(15*60)-(h*60+new Date().getMinutes()),h2=Math.floor(min/60),m2=min%60,t2=h2>0?h2+'h '+m2+'m':m2+'m';el.innerHTML=`<div class="hsbanner" style="background:rgba(186,117,23,.12);border:1px solid rgba(186,117,23,.3)"><span style="font-size:18px">⏰</span><div><div style="font-size:13px;font-weight:600;color:#EF9F27">hard stop at 3pm</div><div style="font-size:11px;color:#BA7517">${t2} left — stay focused.</div></div></div>`;}
+}
+function rWork(t){const over=t.deadline&&t.deadline<tod()&&!t.done;return`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px;${t.done?'opacity:.55':''}"><div style="flex:1;min-width:0"><div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--t3)':''}">${t.name}</div><div style="font-size:10px;color:var(--t3);display:flex;gap:6px;margin-top:2px;flex-wrap:wrap"><span class="badge ${t.priority==='high'?'br':t.priority==='low'?'bgr':'ba'}">${t.priority}</span>${t.deadline?`<span style="color:${over?'#F09595':'var(--t3)'}">${t.deadline}${over?' ⚠':''}</span>`:''}</div></div><button class="bi" onclick="togWork(${t.id})">✓</button><button class="bi" onclick="delWork(${t.id})">✕</button></div>`;}
+function renderWorkToday(){
+  renderWHardStop();
+  const today=tod();
+  const due=D.work.filter(t=>!t.done&&(t.deadline===today||(t.deadline&&t.deadline<today)));
+  const up=D.work.filter(t=>!t.done&&t.deadline&&t.deadline>today);
+  document.getElementById('wk-due').innerHTML=due.length?due.sort((a,b)=>{const p={high:0,medium:1,low:2};return p[a.priority]-p[b.priority];}).map(rWork).join(''):'<div class="empty">nothing due today</div>';
+  document.getElementById('wk-up').innerHTML=up.slice(0,5).map(rWork).join('')||'<div class="empty">no upcoming</div>';
+  document.getElementById('wk-t').textContent=D.work.filter(t=>t.created===today).length;
+  document.getElementById('wk-d').textContent=D.work.filter(t=>t.done&&t.created===today).length;
+  document.getElementById('wk-o').textContent=D.work.filter(t=>!t.done&&t.deadline&&t.deadline<today).length;
+  document.getElementById('wksw-disp').textContent=fsw(wkSwSec);
+}
+function renderWorkAll(){document.getElementById('wall-list').innerHTML=D.work.length?[...D.work].sort((a,b)=>a.done-b.done).map(rWork).join(''):'<div class="empty">no work tasks yet</div>';}
+async function addWorkTask(){const n=document.getElementById('wt-name').value.trim();if(!n)return;D.work.push({id:Date.now(),name:n,deadline:document.getElementById('wt-dl').value,priority:document.getElementById('wt-pri').value,notes:document.getElementById('wt-notes').value.trim(),done:false,created:tod()});await sv('work',D.work);document.getElementById('wadd-form').style.display='none';['wt-name','wt-dl','wt-notes'].forEach(id=>document.getElementById(id).value='');renderWorkToday();renderWorkAll();}
+async function togWork(id){const t=D.work.find(t=>t.id===id);if(t){t.done=!t.done;await sv('work',D.work);renderWorkToday();renderWorkAll();}}
+async function delWork(id){D.work=D.work.filter(t=>t.id!==id);await sv('work',D.work);renderWorkToday();renderWorkAll();}
+function wkSwTog(){if(wkSwRun){clearInterval(wkSwInt);wkSwRun=false;document.getElementById('wksw-btn').textContent='start';}else{wkSwRun=true;document.getElementById('wksw-btn').textContent='stop';wkSwInt=setInterval(()=>{wkSwSec++;document.getElementById('wksw-disp').textContent=fsw(wkSwSec);},1000);}}
+function wkSwRes(){clearInterval(wkSwInt);wkSwRun=false;wkSwSec=0;document.getElementById('wksw-disp').textContent=fsw(0);document.getElementById('wksw-btn').textContent='start';}
+function renderPrep(){const done=PREP.filter(i=>D.prepDone[i.id]).length;document.getElementById('prep-bar').style.width=(done/PREP.length*100)+'%';document.getElementById('prep-lbl').textContent=done+' of '+PREP.length;document.getElementById('prep-list').innerHTML=PREP.map(item=>`<div style="display:flex;align-items:center;gap:12px;padding:.6rem 0;border-bottom:1px solid var(--b1)"><div class="cc ${D.prepDone[item.id]?'done':''}" onclick="togPrep('${item.id}')">${D.prepDone[item.id]?'✓':''}</div><div><div style="font-size:13px;${D.prepDone[item.id]?'text-decoration:line-through;color:var(--t3)':''}">${item.l}</div><div style="font-size:11px;color:var(--t3)">${item.d}</div></div></div>`).join('');}
+async function togPrep(id){D.prepDone[id]=!D.prepDone[id];await dbSet('prep_day',{date:tod(),done:D.prepDone});renderPrep();}
+async function resetPrep(){D.prepDone={};await dbSet('prep_day',{date:tod(),done:{}});renderPrep();}
+// ═══════════════════════════════════════════
+// BUSINESS
+// ═══════════════════════════════════════════
+function biztab(t,btn){document.querySelectorAll('#page-biz .tb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['ov','pro','bld','del','dump'].forEach(x=>document.getElementById('biz-'+x).style.display=x===t?'block':'none');}
+function rBizTask(t){return`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px;${t.done?'opacity:.55':''}"><div style="flex:1;min-width:0"><div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--t3)':''}">${t.name}</div><div style="font-size:10px;color:var(--t3);display:flex;gap:6px;margin-top:2px"><span class="badge ${t.priority==='high'?'br':t.priority==='low'?'bgr':'ba'}">${t.priority}</span>${t.deadline?`<span>${t.deadline}</span>`:''}</div></div><button class="bi" onclick="togBiz(${t.id})">✓</button><button class="bi" onclick="delBiz(${t.id})">✕</button></div>`;}
+function renderBiz(){
+  const lanes=['pro','bld','del'];
+  const laneMap={pro:'promote',bld:'build',del:'deliver'};
+  lanes.forEach(l=>{
+    const tasks=D.biz.filter(t=>t.lane===l);
+    document.getElementById('bs-'+l).textContent=tasks.filter(t=>!t.done).length;
+    const el=document.getElementById('bizlist-'+l);if(el)el.innerHTML=tasks.length?tasks.map(rBizTask).join(''):`<div class="empty">no ${laneMap[l]} tasks yet</div>`;
+  });
+  document.getElementById('biz-ov-lanes').innerHTML=lanes.map(l=>{const open=D.biz.filter(t=>t.lane===l&&!t.done);return`<div style="margin-bottom:.75rem"><div style="font-size:10px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4rem">${laneMap[l]} (${open.length})</div>${open.slice(0,3).map(t=>`<div class="card" style="margin-bottom:4px;font-size:13px">${t.name}</div>`).join('')||'<div style="font-size:12px;color:var(--t3)">all clear</div>'}</div>`;}).join('');
+  document.getElementById('dump-list').innerHTML=D.dump.length?D.dump.map(d=>`<div class="card" style="display:flex;align-items:flex-start;gap:8px;margin-bottom:5px"><div style="flex:1"><div style="font-size:13px">${d.text}</div><div style="font-size:10px;color:var(--t3);margin-top:2px">${d.date}</div></div><button class="bi" onclick="convDump(${d.id})" title="→ task">→</button><button class="bi" onclick="delDump(${d.id})">✕</button></div>`).join(''):'<div class="empty">no ideas captured yet</div>';
+}
+function openBizForm(lane){const el=document.getElementById('bizadd-'+lane);el.innerHTML=`<div class="fcard"><div class="fr full"><div class="fl">task name</div><input type="text" id="bf-n-${lane}" placeholder="what needs to get done?"/></div><div class="fr"><div><div class="fl">deadline</div><input type="date" id="bf-d-${lane}"/></div><div><div class="fl">priority</div><select id="bf-p-${lane}"><option value="high">high</option><option value="medium" selected>medium</option><option value="low">low</option></select></div></div><div class="fa"><button class="bs" onclick="closeBizForm('${lane}')">cancel</button><button class="bp" onclick="addBizTask('${lane}')">add</button></div></div>`;el.style.display='block';setTimeout(()=>document.getElementById('bf-n-'+lane).focus(),50);}
+function closeBizForm(l){const el=document.getElementById('bizadd-'+l);el.style.display='none';el.innerHTML='';}
+async function addBizTask(l){const n=document.getElementById('bf-n-'+l).value.trim();if(!n)return;D.biz.push({id:Date.now(),name:n,lane:l,deadline:document.getElementById('bf-d-'+l).value,priority:document.getElementById('bf-p-'+l).value,done:false,created:tod()});await sv('biz',D.biz);closeBizForm(l);renderBiz();}
+async function togBiz(id){const t=D.biz.find(t=>t.id===id);if(t){t.done=!t.done;await sv('biz',D.biz);renderBiz();}}
+async function delBiz(id){D.biz=D.biz.filter(t=>t.id!==id);await sv('biz',D.biz);renderBiz();}
+async function addDump(){const t=document.getElementById('dump-inp').value.trim();if(!t)return;D.dump.unshift({id:Date.now(),text:t,date:tod()});await sv('dump',D.dump);document.getElementById('dump-inp').value='';renderBiz();}
+async function delDump(id){D.dump=D.dump.filter(d=>d.id!==id);await sv('dump',D.dump);renderBiz();}
+function convDump(id){const d=D.dump.find(d=>d.id===id);if(!d)return;biztab('pro',document.querySelectorAll('#page-biz .tb')[1]);openBizForm('pro');setTimeout(()=>{document.getElementById('bf-n-pro').value=d.text;},100);}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='dump-inp')addDump();});
+// ═══════════════════════════════════════════
+// SCHOOL
+// ═══════════════════════════════════════════
+function schtab(t,btn){document.querySelectorAll('#page-school .tb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['ov','assign','grades','plans'].forEach(x=>document.getElementById('sch-'+x).style.display=x===t?'block':'none');if(t==='plans')renderPlanSel();}
+function getCls(id){return SCLASSES.find(c=>c.id===id)||{n:'unknown',c:'#888'};}
+function clsGrade(cid){const g=D.assigns.filter(a=>a.classId===cid&&a.status==='graded'&&a.points>0&&a.earned!==null&&a.earned!=='');if(!g.length)return null;return Math.round(g.reduce((s,a)=>s+parseFloat(a.earned||0),0)/g.reduce((s,a)=>s+parseFloat(a.points||0),0)*100);}
+function gradeInfo(p){if(p===null)return{l:'—',c:'var(--t3)'};if(p>=90)return{l:'A',c:'#5DCAA5'};if(p>=80)return{l:'B',c:'#85B7EB'};if(p>=70)return{l:'C',c:'#EF9F27'};if(p>=60)return{l:'D',c:'#F09595'};return{l:'F',c:'#E24B4A'};}
+function renderSchool(){
+  document.getElementById('sch-ac').textContent=D.assigns.length;
+  document.getElementById('sch-oc').textContent=D.assigns.filter(a=>a.due&&a.due<tod()&&a.status!=='submitted'&&a.status!=='graded').length;
+  const grades=SCLASSES.map(c=>clsGrade(c.id)).filter(g=>g!==null);
+  document.getElementById('sch-ag').textContent=grades.length?Math.round(grades.reduce((a,b)=>a+b,0)/grades.length)+'%':'—';
+  document.getElementById('sch-class-ov').innerHTML=SCLASSES.map(c=>{const p=clsGrade(c.id),gi=gradeInfo(p),ca=D.assigns.filter(a=>a.classId===c.id),done=ca.filter(a=>a.status==='submitted'||a.status==='graded').length;return`<div class="card" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><div style="width:10px;height:10px;border-radius:50%;background:${c.c}"></div><div style="font-size:13px;font-weight:600;flex:1">${c.n}</div><div style="font-size:13px;font-weight:700;color:${gi.c}">${p!==null?p+'% · ':' '}${gi.l}</div></div><div class="pt" style="height:4px"><div class="pf" style="width:${ca.length?Math.round(done/ca.length*100):0}%;background:${c.c}"></div></div></div>`;}).join('');
+  const rA=a=>{const cls=getCls(a.classId),over=a.due&&a.due<tod()&&a.status!=='submitted'&&a.status!=='graded',pct=a.points&&a.earned!==''&&a.earned!==null?Math.round(parseFloat(a.earned)/parseFloat(a.points)*100):null;return`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px;${a.status==='submitted'||a.status==='graded'?'opacity:.55':''}"><div style="width:3px;height:36px;border-radius:2px;background:${cls.c};flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="font-size:13px">${a.name}</div><div style="font-size:10px;color:var(--t3);display:flex;gap:6px;margin-top:2px;flex-wrap:wrap"><span style="color:${cls.c};font-weight:600">${cls.n}</span><span class="badge bgray">${a.status}</span>${a.due?`<span style="color:${over?'#F09595':'var(--t3)'}">${a.due}${over?' ⚠':''}</span>`:''} ${pct!==null?`<span>${pct}%</span>`:''}</div></div><button class="bi" onclick="togAssign(${a.id})">✓</button><button class="bi" onclick="delAssign(${a.id})">✕</button></div>`;};
+  const active=D.assigns.filter(a=>a.status!=='submitted'&&a.status!=='graded');
+  const done=D.assigns.filter(a=>a.status==='submitted'||a.status==='graded');
+  document.getElementById('sch-alist').innerHTML=(active.length?'<div class="slab">active</div>'+active.sort((a,b)=>(a.due||'z').localeCompare(b.due||'z')).map(rA).join(''):'')+(done.length?'<div class="slab">completed</div>'+done.map(rA).join(''):'')||'<div class="empty">no assignments yet</div>';
+  document.getElementById('sch-glist').innerHTML=SCLASSES.map(c=>{const p=clsGrade(c.id),gi=gradeInfo(p),graded=D.assigns.filter(a=>a.classId===c.id&&a.status==='graded'),pts=graded.reduce((s,a)=>s+parseFloat(a.points||0),0),earned=graded.reduce((s,a)=>s+parseFloat(a.earned||0),0);return`<div class="card" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><div style="width:10px;height:10px;border-radius:50%;background:${c.c}"></div><div style="font-size:13px;font-weight:600;flex:1">${c.n}</div><div style="font-size:14px;font-weight:700;color:${gi.c}">${p!==null?p+'%':'—'} ${gi.l}</div></div><div style="font-size:11px;color:var(--t3)">${graded.length} graded · ${Math.round(earned)}/${Math.round(pts)} pts</div></div>`;}).join('');
+  document.getElementById('sch-plist').innerHTML=D.splans.length?D.splans.map(p=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="font-size:13px;font-weight:600;color:var(--red);flex:1">${p.aname}</div><span style="font-size:10px;color:var(--t3)">${p.date}</span><button class="bi" onclick="delPlan(${p.id})">✕</button></div><div style="font-size:12px;color:var(--t2);line-height:1.6;white-space:pre-wrap">${p.plan}</div></div>`).join(''):'<div class="empty">no study plans yet</div>';
+}
+function openAssignForm(){const s=document.getElementById('sa-class');s.innerHTML=SCLASSES.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');document.getElementById('sch-aform').style.display='block';document.getElementById('sa-name').focus();}
+async function addAssign(){const n=document.getElementById('sa-name').value.trim();if(!n)return;D.assigns.push({id:Date.now(),name:n,classId:parseInt(document.getElementById('sa-class').value),due:document.getElementById('sa-due').value,points:document.getElementById('sa-pts').value,earned:document.getElementById('sa-earned').value,status:document.getElementById('sa-status').value});await sv('assigns',D.assigns);document.getElementById('sch-aform').style.display='none';['sa-name','sa-due','sa-pts','sa-earned'].forEach(id=>document.getElementById(id).value='');renderSchool();}
+async function togAssign(id){const a=D.assigns.find(a=>a.id===id);if(a){a.status=a.status==='submitted'?'pending':'submitted';await sv('assigns',D.assigns);renderSchool();}}
+async function delAssign(id){D.assigns=D.assigns.filter(a=>a.id!==id);await sv('assigns',D.assigns);renderSchool();}
+function renderPlanSel(){const s=document.getElementById('plan-sel');s.innerHTML='<option value="">— pick —</option>'+D.assigns.map(a=>{const cls=getCls(a.classId);return`<option value="${a.id}">${cls.n} — ${a.name}${a.due?' (due '+a.due+')':''}`;}).join('');}
+async function genPlan(){
+  const id=parseInt(document.getElementById('plan-sel').value);if(!id)return;
+  const a=D.assigns.find(a=>a.id===id);if(!a)return;
+  const cls=getCls(a.classId),ctx=document.getElementById('plan-ctx').value.trim();
+  const pl={id:Date.now(),aname:cls.n+' — '+a.name,date:tod(),plan:'generating...'};
+  D.splans.unshift(pl);renderSchool();
+  const daysLeft=a.due?Math.ceil((new Date(a.due)-new Date(tod()))/(1000*60*60*24)):null;
+  if(CFG.anthropicKey==='YOUR_ANTHROPIC_API_KEY'){pl.plan='add your Anthropic API key in CONFIG to generate study plans.';renderSchool();return;}
+  try{const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':CFG.anthropicKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:`Study coach for CJ Lopez, ISU senior working 7am-3pm. Create day-by-day study plan. Assignment: ${a.name}, Class: ${cls.n}, Due: ${a.due||'TBD'}, Days left: ${daysLeft||'unknown'}, Points: ${a.points||'unknown'}, Context: ${ctx||'none'}. Fit around work schedule. Bullet points per day, max 5 days.`}]})});const data=await res.json();pl.plan=data.content.map(i=>i.type==='text'?i.text:'').join('');}catch(e){pl.plan='couldn\'t generate — try again.';}
+  await sv('splans',D.splans);renderSchool();
+}
+async function delPlan(id){D.splans=D.splans.filter(p=>p.id!==id);await sv('splans',D.splans);renderSchool();}
+// ═══════════════════════════════════════════
+// FINANCE
+// ═══════════════════════════════════════════
+function finSide(s,btn){document.querySelectorAll('.tob').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('fin-per').style.display=s==='per'?'block':'none';document.getElementById('fin-biz').style.display=s==='biz'?'block':'none';}
+function fintab(t,btn){document.querySelectorAll('#fin-per .tb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['budget','exp','subs','save','inv','adv'].forEach(x=>document.getElementById('fin-'+x).style.display=x===t?'block':'none');if(t==='budget')renderBudget();if(t==='exp')renderExp();}
+function getCatTotal(name,exps){if(name==='Everything Else')return exps.filter(e=>EE.includes(e.cat)).reduce((s,e)=>s+parseFloat(e.amount||0),0);return exps.filter(e=>e.cat===name).reduce((s,e)=>s+parseFloat(e.amount||0),0);}
+function renderBudget(){
+  if(!Array.isArray(D.fin.expenses)){document.getElementById('fin-budget-cats').innerHTML='<div style="text-align:center;padding:1rem;color:var(--t3)"><span class="spin"></span></div>';return;}
+  const exps=D.fin.expenses.filter(e=>e.date&&e.date.startsWith(mos()));
+  const fixedTotal=Object.values(D.fin.fixed).reduce((s,v)=>s+parseFloat(v||0),0);
+  const subTotal=D.fin.subs.reduce((s,sub)=>s+parseFloat(sub.a||sub.amount||0),0);
+  const varTotal=exps.reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const spent=fixedTotal+subTotal+varTotal,rem=INCOME-spent;
+  let html=`<div class="card" style="display:flex;justify-content:space-between;margin-bottom:1rem"><div><div style="font-size:10px;color:var(--t3);font-weight:600">SPENT</div><div style="font-size:20px;font-weight:700;color:var(--red)">${fmt(spent)}</div></div><div style="text-align:right"><div style="font-size:10px;color:var(--t3);font-weight:600">REMAINING</div><div style="font-size:20px;font-weight:700;color:${rem<0?'#F09595':'#5DCAA5'}">${fmt(rem)}</div></div></div>`;
+  BCAT.forEach(cat=>{const s=getCatTotal(cat.n,exps),pct=cat.b>0?Math.min(Math.round(s/cat.b*100),100):0,bc=pct>=100?'#E24B4A':pct>=80?'#BA7517':cat.c;html+=`<div class="card" style="margin-bottom:6px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><div style="font-size:13px;font-weight:600">${cat.n}</div><div style="font-size:12px;color:var(--t2)">${fmt(s)} <span style="color:var(--t3)">/ ${fmt(cat.b)}</span></div></div><div class="pt" style="height:6px"><div class="pf" style="width:${pct}%;background:${bc}"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-top:4px"><span>${pct}% used</span><span>${fmt(Math.max(cat.b-s,0))} left</span></div></div>`;});
+  html+=`<div class="card" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:600">Fixed Expenses</div><div style="font-size:12px;color:var(--t2)">${fmt(fixedTotal)}</div></div><div class="card" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:600">Subscriptions</div><div style="font-size:12px;color:var(--t2)">${fmt(subTotal)}/mo</div></div>`;
+  document.getElementById('fin-budget-cats').innerHTML=html;
+}
+function renderExp(){
+  if(!Array.isArray(D.fin.expenses))return;
+  const exps=[...D.fin.expenses].filter(e=>e.date&&e.date.startsWith(mos())).sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('exp-list').innerHTML=exps.length?exps.map(e=>`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="flex:1;min-width:0"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e.name}</div><div style="font-size:10px;color:var(--t3);display:flex;gap:6px;margin-top:2px"><span class="badge bgray">${e.cat}</span><span>${e.date}</span></div></div><div style="font-size:13px;font-weight:600;flex-shrink:0">${fmt(e.amount)}</div><button class="bi" onclick="delExp(${e.id})">✕</button></div>`).join(''):'<div class="empty">no expenses this month — import CSV or add manually</div>';}
+async function addExp(){const n=document.getElementById('fe-name').value.trim(),a=parseFloat(document.getElementById('fe-amt').value)||0;if(!n||!a)return;D.fin.expenses.push({id:Date.now(),name:n,amount:a,cat:document.getElementById('fe-cat').value,date:document.getElementById('fe-date').value});await sv('fin',D.fin);document.getElementById('exp-add-form').style.display='none';renderExp();renderBudget();}
+async function delExp(id){D.fin.expenses=D.fin.expenses.filter(e=>e.id!==id);await sv('fin',D.fin);renderExp();renderBudget();}
+function importCSV(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    const lines=e.target.result.split('\n').filter(l=>l.trim());
+    const hdr=lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,'').toLowerCase());
+    const di=hdr.indexOf('date'),ni=hdr.indexOf('name'),ai=hdr.indexOf('amount'),ci=hdr.indexOf('category');
+    const SKIP=['Cash & Checks','Insurance'];let imp=0,sk=0;
+    lines.slice(1).forEach(line=>{
+      const cols=line.split(',').map(c=>c.trim().replace(/^"|"$/g,''));
+      if(cols.length<4)return;const amt=parseFloat(cols[ai]);
+      if(isNaN(amt)||amt<=0){sk++;return;}
+      const cat=cols[ci]||'Uncategorized';if(SKIP.includes(cat)){sk++;return;}
+      if(D.fin.expenses.find(ex=>ex.date===cols[di]&&ex.name===cols[ni]&&ex.amount===amt)){sk++;return;}
+      D.fin.expenses.push({id:Date.now()+Math.random(),name:cols[ni]||'Unknown',amount:amt,cat,date:cols[di]||tod()});imp++;
+    });
+    await sv('fin',D.fin);
+    const s=document.getElementById('csv-msg');s.style.display='block';
+    s.innerHTML=`<div style="background:rgba(29,158,117,.12);border:1px solid rgba(29,158,117,.3);border-radius:var(--rl);padding:.75rem 1rem;font-size:13px;color:#5DCAA5"><strong>${imp} imported</strong> — ${sk} skipped</div>`;
+    renderExp();renderBudget();event.target.value='';
+  };
+  reader.readAsText(file);
+}
+function renderSubs(){const t=D.fin.subs.reduce((s,sub)=>s+parseFloat(sub.a||sub.amount||0),0);document.getElementById('subs-list').innerHTML=D.fin.subs.map(s=>`<div class="card" style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div style="width:28px;height:28px;background:var(--s2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px">${s.i||s.icon||'💳'}</div><div style="flex:1;font-size:13px;font-weight:500">${s.n||s.name}</div><div style="font-size:13px;font-weight:600">${fmt(s.a||s.amount)}/mo</div><button class="bi" onclick="delSub(${s.id})">✕</button></div>`).join('');document.getElementById('sub-mo').textContent=fmt(t);document.getElementById('sub-yr').textContent=fmt(t*12);}
+async function delSub(id){D.fin.subs=D.fin.subs.filter(s=>s.id!==id);await sv('fin',D.fin);renderSubs();}
+function renderGoals(){document.getElementById('goals-list').innerHTML=D.fin.goals.length?D.fin.goals.map(g=>{const pct=Math.min(Math.round(g.saved/g.target*100),100);return`<div class="card" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="font-size:13px;font-weight:600;flex:1">${g.name}</div><div style="font-size:12px;font-weight:700;color:var(--red)">${pct}%</div><button class="bi" onclick="delGoal(${g.id})">✕</button></div><div class="pt" style="height:7px"><div class="pf" style="width:${pct}%;background:${pct>=100?'#1D9E75':'var(--red)'}"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-top:4px;align-items:center"><span>saved: <input type="number" value="${g.saved}" style="width:72px;font-size:11px;padding:2px 4px;display:inline;border:1px solid var(--b2);border-radius:4px" onchange="updGoal(${g.id},this.value)"/></span><span>target: ${fmt(g.target)}</span></div></div>`;}).join(''):'<div class="empty">no savings goals yet</div>';}
+async function addGoal(){const n=document.getElementById('sg-name').value.trim(),t=parseFloat(document.getElementById('sg-target').value)||0,s=parseFloat(document.getElementById('sg-saved').value)||0;if(!n||!t)return;D.fin.goals.push({id:Date.now(),name:n,target:t,saved:s});await sv('fin',D.fin);['sg-name','sg-target','sg-saved'].forEach(id=>document.getElementById(id).value='');renderGoals();}
+async function delGoal(id){D.fin.goals=D.fin.goals.filter(g=>g.id!==id);await sv('fin',D.fin);renderGoals();}
+async function updGoal(id,val){const g=D.fin.goals.find(g=>g.id===id);if(g){g.saved=parseFloat(val)||0;await sv('fin',D.fin);renderGoals();}}
+function renderAccts(){document.getElementById('accts-list').innerHTML=ACCTS.map(n=>`<div class="card" style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div style="width:30px;height:30px;background:var(--s2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px">${AMETA[n].i}</div><div style="flex:1"><div style="font-size:13px;font-weight:600">${n}</div><div style="font-size:10px;color:var(--t3)">${AMETA[n].t}</div></div><div style="font-size:15px;font-weight:700">${fmt(D.fin.accounts[n]||0)}</div></div>`).join('');const tot=ACCTS.reduce((s,a)=>s+parseFloat(D.fin.accounts[a]||0),0);const inv=['Brokerage','401k','Roth IRA'].reduce((s,a)=>s+parseFloat(D.fin.accounts[a]||0),0);document.getElementById('inv-tot').textContent=fmt(tot);document.getElementById('inv-inv').textContent=fmt(inv);}
+async function updateAcct(){const n=document.getElementById('inv-acct').value,b=parseFloat(document.getElementById('inv-bal').value)||0;D.fin.accounts[n]=b;await sv('fin',D.fin);document.getElementById('inv-bal').value='';renderAccts();}
+function renderBizFin(){const tot=D.fin.bizExp.reduce((s,e)=>s+parseFloat(e.amount||0),0),mo=D.fin.bizExp.filter(e=>e.date&&e.date.startsWith(mos())).reduce((s,e)=>s+parseFloat(e.amount||0),0),rev=D.fin.bizRev.reduce((s,r)=>s+parseFloat(r.amount||0),0);document.getElementById('bf-tot').textContent=fmt(tot);document.getElementById('bf-mo').textContent=fmt(mo);document.getElementById('bf-rev').textContent=fmt(rev);document.getElementById('bf-list').innerHTML=[...D.fin.bizExp].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="flex:1;min-width:0"><div style="font-size:12px">${e.name}</div><div style="font-size:10px;color:var(--t3);display:flex;gap:6px;margin-top:2px"><span class="badge bgray">${e.cat}</span><span>${e.date}</span></div></div><div style="font-size:13px;font-weight:600">${fmt(e.amount)}</div><button class="bi" onclick="delBizExp(${e.id})">✕</button></div>`).join('')||'<div class="empty">no business expenses yet</div>';}
+function showBizFinForm(){document.getElementById('bf-form').style.display='block';document.getElementById('bf-date').value=tod();}
+async function addBizExp(){const n=document.getElementById('bf-name').value.trim(),a=parseFloat(document.getElementById('bf-amt').value)||0;if(!n||!a)return;D.fin.bizExp.push({id:Date.now(),name:n,amount:a,cat:document.getElementById('bf-cat').value,date:document.getElementById('bf-date').value});await sv('fin',D.fin);document.getElementById('bf-form').style.display='none';['bf-name','bf-amt'].forEach(id=>document.getElementById(id).value='');renderBizFin();}
+async function delBizExp(id){D.fin.bizExp=D.fin.bizExp.filter(e=>e.id!==id);await sv('fin',D.fin);renderBizFin();}
+async function askAdv(presetQ){
+  const inp=document.getElementById('adv-inp');const q=presetQ||inp.value.trim();if(!q)return;inp.value='';
+  const msgs=document.getElementById('adv-msgs');
+  msgs.innerHTML+=`<div class="aimsg user">${q}</div><div class="aimsg bot" id="adv-loading">thinking...</div>`;msgs.scrollTop=msgs.scrollHeight;
+  if(CFG.anthropicKey==='YOUR_ANTHROPIC_API_KEY'){document.getElementById('adv-loading').outerHTML=`<div class="aimsg bot">add your Anthropic API key in CONFIG.</div>`;return;}
+  const exps=D.fin.expenses.filter(e=>e.date&&e.date.startsWith(mos()));
+  const cats=BCAT.map(c=>({n:c.n,b:c.b,s:getCatTotal(c.n,exps)}));
+  const spent=exps.reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const sys=`CJ's budget advisor. Be concise. Income: $${INCOME}. Spent: $${spent.toFixed(0)}. Remaining: $${(INCOME-spent).toFixed(0)}. Categories: ${cats.map(c=>c.n+': $'+c.s.toFixed(0)+' of $'+c.b).join(', ')}. Under 100 words.`;
+  try{const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':CFG.anthropicKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:500,system:sys,messages:[...advMsgs,{role:'user',content:q}]})});const d=await res.json();const reply=d.content.map(i=>i.type==='text'?i.text:'').join('');advMsgs.push({role:'user',content:q},{role:'assistant',content:reply});document.getElementById('adv-loading').outerHTML=`<div class="aimsg bot">${reply}</div>`;}catch(e){document.getElementById('adv-loading').outerHTML=`<div class="aimsg bot">couldn't connect — try again.</div>`;}
+  msgs.scrollTop=msgs.scrollHeight;
+}
+// ═══════════════════════════════════════════
+// HEALTH
+// ═══════════════════════════════════════════
+function htab(t,btn){document.querySelectorAll('#page-health .tb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['today','weight','history','weekly'].forEach(x=>document.getElementById('ht-'+x).style.display=x===t?'block':'none');}
+function buildScales(){
+  ['stress','mood'].forEach(type=>{
+    const el=document.getElementById(type+'-scale');
+    el.innerHTML='<div style="display:flex;gap:3px">'+Array.from({length:10},(_,i)=>{const v=i+1;return`<button style="width:24px;height:24px;border-radius:4px;border:1px solid var(--b2);background:none;font-size:11px;cursor:pointer;color:var(--t2);font-weight:600" id="${type}-${v}" onclick="selScale('${type}',${v})">${v}</button>`;}).join('')+'</div>';
+  });
+}
+function selScale(type,val){hls[type]=val;for(let i=1;i<=10;i++){const b=document.getElementById(type+'-'+i);if(b){if(i===val){const h=Math.round((val-1)*12);b.style.background=`hsl(${h},65%,45%)`;b.style.color='#fff';b.style.borderColor='transparent';}else{b.style.background='';b.style.color='';b.style.borderColor='';}}}updateHScore();}
+function loadHTodayVals(){const t=D.health.find(h=>h.date===tod());if(!t)return;if(t.sleep)document.getElementById('hl-sleep').value=t.sleep;if(t.weight)document.getElementById('hl-weight').value=t.weight;if(t.stress)selScale('stress',t.stress);if(t.mood)selScale('mood',t.mood);}
+function calcHScore(e){let s=0,c=0;if(e.sleep){const sc=e.sleep>=7&&e.sleep<=9?10:e.sleep>=6?7:e.sleep>=5?4:2;s+=sc;c++;}if(e.stress){s+=(11-e.stress);c++;}if(e.mood){s+=e.mood;c++;}if(e.weight){const d=e.weight-200;s+=d<=0?10:d<=5?8:d<=10?6:d<=15?4:2;c++;}return c>0?Math.round(s/c):null;}
+function updateHScore(){const e={sleep:parseFloat(document.getElementById('hl-sleep').value)||null,weight:parseFloat(document.getElementById('hl-weight').value)||null,stress:hls.stress,mood:hls.mood};const sc=calcHScore(e);document.getElementById('h-score').textContent=sc||'—';document.getElementById('h-ring').style.strokeDashoffset=sc?226-(226*sc/10):226;}
+async function saveHealth(){
+  const sleep=parseFloat(document.getElementById('hl-sleep').value)||null,weight=parseFloat(document.getElementById('hl-weight').value)||null;
+  if(!sleep&&!weight&&!hls.stress&&!hls.mood)return;
+  const entry={date:tod(),sleep,weight,stress:hls.stress,mood:hls.mood};entry.score=calcHScore(entry);
+  const idx=D.health.findIndex(h=>h.date===tod());if(idx>=0)D.health[idx]=entry;else D.health.unshift(entry);
+  await sv('health',D.health);
+  const b=document.getElementById('h-save-banner');b.innerHTML=`<div style="background:rgba(29,158,117,.12);border:1px solid rgba(29,158,117,.25);border-radius:var(--rl);padding:.65rem 1rem;margin-bottom:1rem;font-size:13px;color:#5DCAA5;display:flex;justify-content:space-between"><span>saved ✓</span><span style="font-weight:700">score: ${entry.score||'—'}/10</span></div>`;
+  renderWGoal();renderHHist();renderHWeekly();renderTiles();
+}
+function renderWGoal(){
+  const lw=D.health.find(h=>h.weight),cur=lw?lw.weight:210,lost=210-cur,toGo=cur-200,pct=Math.min(Math.max(Math.round(lost/10*100),0),100);
+  document.getElementById('h-wgoal').innerHTML=`<div class="wgcard"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:13px;font-weight:700;color:#5DCAA5">goal: under 200 lbs</div><div style="font-size:13px;font-weight:700;color:#5DCAA5">${pct}%</div></div><div class="pt" style="height:8px"><div class="pf" style="width:${pct}%;background:#1D9E75"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:#1D9E75;margin-top:6px"><span>current: ${cur} lbs</span><span>lost: ${Math.max(lost,0).toFixed(1)} lbs</span><span>to go: ${Math.max(toGo,0).toFixed(1)} lbs</span></div></div>`;
+  document.getElementById('h-wlog').innerHTML=D.health.filter(h=>h.weight).map(h=>`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="flex:1;font-size:13px">${h.date}</div><div style="font-size:14px;font-weight:700;color:${h.weight<200?'#5DCAA5':'var(--t1)'}">${h.weight} lbs</div></div>`).join('')||'<div class="empty">no weight logged yet</div>';
+}
+function renderHHist(){
+  const wd=D.health.filter(h=>h.sleep),sd=D.health.filter(h=>h.stress),md=D.health.filter(h=>h.mood);
+  document.getElementById('hh-sleep').textContent=wd.length?(wd.reduce((s,h)=>s+h.sleep,0)/wd.length).toFixed(1):'—';
+  document.getElementById('hh-stress').textContent=sd.length?(sd.reduce((s,h)=>s+h.stress,0)/sd.length).toFixed(1):'—';
+  document.getElementById('hh-mood').textContent=md.length?(md.reduce((s,h)=>s+h.mood,0)/md.length).toFixed(1):'—';
+  document.getElementById('hh-cnt').textContent=D.health.length;
+  document.getElementById('h-hist-list').innerHTML=D.health.map(h=>`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="font-size:12px;font-weight:600;min-width:88px">${h.date}</div><div style="display:flex;gap:8px;flex:1;flex-wrap:wrap;font-size:11px;color:var(--t2)">${h.sleep?'😴 '+h.sleep+'h ':''} ${h.weight?'⚖️ '+h.weight+' ':''} ${h.stress?'🧠 '+h.stress+'/10 ':''} ${h.mood?'😊 '+h.mood+'/10 ':''} ${h.score?'★ '+h.score+'/10':''}</div><button class="bi" onclick="delHealth('${h.date}')">✕</button></div>`).join('')||'<div class="empty">no check-ins yet</div>';
+}
+async function delHealth(date){D.health=D.health.filter(h=>h.date!==date);await sv('health',D.health);renderHHist();renderWGoal();}
+function getWeekCard(off){
+  const now=new Date(),day=now.getDay();const mon=new Date(now);mon.setDate(now.getDate()-((day+6)%7)+(off*7));const end=new Date(mon);end.setDate(mon.getDate()+6);
+  const s=mon.toISOString().slice(0,10),e=end.toISOString().slice(0,10);
+  const we=D.health.filter(h=>h.date>=s&&h.date<=e);if(!we.length&&off!==0)return'';
+  const avg=m=>{const d=we.filter(h=>h[m]);return d.length?(d.reduce((s,h)=>s+h[m],0)/d.length).toFixed(1):null;};
+  const lbl=off===0?'this week':mon.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+end.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  return`<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem"><div style="font-size:13px;font-weight:700">${lbl}</div><div style="font-size:11px;color:var(--t3)">${we.length} check-in${we.length!==1?'s':''}</div></div><div class="sg4" style="gap:6px">${['sleep','stress','mood','weight'].map(m=>`<div class="st p"><div class="sl">${m.toUpperCase()}</div><div class="sv" style="font-size:15px">${avg(m)||'—'}</div></div>`).join('')}</div></div>`;
+}
+function renderHWeekly(){document.getElementById('h-week-this').innerHTML=getWeekCard(0);let prev='';for(let i=-1;i>=-8;i--){const c=getWeekCard(i);if(c)prev+=c;}document.getElementById('h-week-prev').innerHTML=prev||'<div class="empty">no previous data</div>';}
+// ═══════════════════════════════════════════
+// FITNESS
+// ═══════════════════════════════════════════
+function fittab(t,btn){document.querySelectorAll('#page-fitness .tb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['log','hist','plan','stats'].forEach(x=>document.getElementById('fit-'+x).style.display=x===t?'block':'none');}
+function calcStreak(){if(!D.fitness.length)return 0;const dates=[...new Set(D.fitness.map(w=>w.date))].sort((a,b)=>b.localeCompare(a));const yest=new Date();yest.setDate(yest.getDate()-1);const yStr=yest.toISOString().slice(0,10);if(dates[0]!==tod()&&dates[0]!==yStr)return 0;let streak=0,cur=new Date(dates[0]);for(let i=0;i<dates.length;i++){const d=new Date(dates[i]);const diff=Math.round((cur-d)/(1000*60*60*24));if(diff===0||diff===1){streak++;cur=d;}else break;}return streak;}
+function renderFitStreak(){
+  const streak=calcStreak();
+  document.getElementById('fit-streak').innerHTML=`<div style="border-radius:var(--rl);padding:.875rem 1rem;margin-bottom:1rem;background:${streak>0?'rgba(226,75,74,.1)':'var(--s2)'};border:1px solid ${streak>0?'rgba(226,75,74,.3)':'var(--b1)'};display:flex;align-items:center;gap:12px"><span style="font-size:26px">${streak>0?'🔥':'💪'}</span><div><div style="font-size:14px;font-weight:700;color:${streak>0?'#F09595':'var(--t1)'}">${streak>0?streak+' day streak!':'start your streak today'}</div><div style="font-size:11px;color:var(--t3)">consistency is everything.</div></div></div>`;
+  const now=new Date(),day=now.getDay();const mon=new Date(now);mon.setDate(now.getDate()-((day+6)%7));const wdays=[];for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);wdays.push(d.toISOString().slice(0,10));}
+  const worked=new Set(D.fitness.map(w=>w.date));
+  document.getElementById('fit-wdots').innerHTML=wdays.map(d=>`<div class="wd ${worked.has(d)?'done':d===tod()?'today':'empty'}"></div>`).join('');
+}
+async function logWorkout(){const n=document.getElementById('fw-name').value.trim();if(!n)return;D.fitness.push({id:Date.now(),date:tod(),name:n,type:document.getElementById('fw-type').value,duration:parseInt(document.getElementById('fw-dur').value)||0,calories:parseInt(document.getElementById('fw-cals').value)||0,intensity:parseInt(document.getElementById('fw-int').value)||0,notes:document.getElementById('fw-notes').value.trim()});await sv('fitness',D.fitness);['fw-name','fw-dur','fw-cals','fw-int','fw-notes'].forEach(id=>document.getElementById(id).value='');renderFitStreak();renderFitHist();renderFitStats();renderTiles();}
+function renderFitHist(){const mw=D.fitness.filter(w=>w.date.startsWith(mos()));document.getElementById('fh-cnt').textContent=mw.length;document.getElementById('fh-mins').textContent=mw.reduce((s,w)=>s+w.duration,0);document.getElementById('fh-cals').textContent=mw.reduce((s,w)=>s+w.calories,0);document.getElementById('fit-hist-list').innerHTML=D.fitness.length?D.fitness.map(w=>`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">${w.name}</div><div style="font-size:10px;color:var(--t3);display:flex;gap:6px;margin-top:2px;flex-wrap:wrap"><span class="badge ${w.type==='cardio'?'br':w.type==='strength'?'bb':'bgray'}">${w.type}</span><span>${w.date}</span>${w.duration?'<span>'+w.duration+' min</span>':''}${w.intensity?'<span>'+w.intensity+'/10</span>':''}</div>${w.notes?`<div style="font-size:11px;color:var(--t3);margin-top:3px">${w.notes}</div>`:''}</div>${w.calories?`<div style="text-align:right;flex-shrink:0"><div style="font-size:14px;font-weight:700;color:var(--red)">${w.calories}</div><div style="font-size:10px;color:var(--t3)">cal</div></div>`:''}<button class="bi" onclick="delWorkout(${w.id})">✕</button></div>`).join(''):'<div class="empty">no workouts yet</div>';}
+async function delWorkout(id){D.fitness=D.fitness.filter(w=>w.id!==id);await sv('fitness',D.fitness);renderFitStreak();renderFitHist();renderFitStats();}
+function renderFitPlan(){const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],byDay={};D.fitplan.forEach(p=>byDay[p.day]=p);document.getElementById('fit-plan-list').innerHTML=days.map(day=>{const p=byDay[day];return`<div class="pc"><div class="pd">${day}</div>${p?`<div style="font-size:13px;font-weight:600">${p.wo}</div>${p.det?`<div style="font-size:11px;color:var(--t3);margin-top:2px">${p.det}</div>`:''}<button class="bi" onclick="delFitPlan('${day}')" style="margin-top:4px">✕</button>`:'<div style="font-size:11px;color:var(--t3)">rest day</div>'}</div>`;}).join('');}
+async function addFitPlan(){const day=document.getElementById('fp-day').value,wo=document.getElementById('fp-wo').value.trim();if(!wo)return;D.fitplan=D.fitplan.filter(p=>p.day!==day);D.fitplan.push({day,wo,det:document.getElementById('fp-det').value.trim()});await sv('fitplan',D.fitplan);document.getElementById('fp-wo').value='';document.getElementById('fp-det').value='';renderFitPlan();}
+async function delFitPlan(day){D.fitplan=D.fitplan.filter(p=>p.day!==day);await sv('fitplan',D.fitplan);renderFitPlan();}
+function renderFitStats(){document.getElementById('fs-str').textContent=calcStreak();document.getElementById('fs-tot').textContent=D.fitness.length;document.getElementById('fs-cals').textContent=D.fitness.reduce((s,w)=>s+w.calories,0);}
+// ═══════════════════════════════════════════
+// NUTRITION
+// ═══════════════════════════════════════════
+function nuttab(t,btn){document.querySelectorAll('#page-nutrition .tb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['today','log','hist','plan'].forEach(x=>document.getElementById('nut-'+x).style.display=x===t?'block':'none');}
+function renderNutToday(){
+  const today=D.meals.filter(m=>m.date===tod()),tot={cals:0,pro:0,carb:0,fat:0};
+  today.forEach(m=>{tot.cals+=m.calories;tot.pro+=m.protein;tot.carb+=m.carbs;tot.fat+=m.fat;});
+  document.getElementById('nut-cals').textContent=tot.cals;
+  document.getElementById('nut-goal-lbl').textContent='goal: '+D.calgoal.toLocaleString()+' cal';
+  const pct=Math.min(tot.cals/D.calgoal,1);const ring=document.getElementById('nut-ring');ring.style.strokeDashoffset=289-(289*pct);ring.style.stroke=pct>=1?'#E24B4A':pct>=.85?'#BA7517':'var(--red)';
+  document.getElementById('nt-pro').textContent=tot.pro;document.getElementById('nt-carb').textContent=tot.carb;document.getElementById('nt-fat').textContent=tot.fat;
+  const types=['breakfast','lunch','dinner','snack'];
+  document.getElementById('nut-meals').innerHTML=types.map(type=>{const tm=today.filter(m=>m.type===type);if(!tm.length)return'';return`<div style="margin-bottom:1rem"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--t2);margin-bottom:.4rem"><span>${type}</span><span>${tm.reduce((s,m)=>s+m.calories,0)} cal</span></div>${tm.map(m=>`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="flex:1;font-size:13px;font-weight:500">${m.name}</div><div style="font-size:13px;font-weight:700;color:var(--red)">${m.calories}</div><button class="bi" onclick="delMeal(${m.id})">✕</button></div>`).join('')}</div>`;}).join('')||'<div class="empty">no meals today</div>';
+}
+async function logMeal(){const n=document.getElementById('nm-name').value.trim();if(!n)return;const goal=parseInt(document.getElementById('nm-goal').value)||D.calgoal;if(goal!==D.calgoal){D.calgoal=goal;await dbSet('calgoal',String(goal));}D.meals.unshift({id:Date.now(),date:tod(),name:n,type:document.getElementById('nm-type').value,calories:parseInt(document.getElementById('nm-cals').value)||0,protein:parseInt(document.getElementById('nm-pro').value)||0,carbs:parseInt(document.getElementById('nm-carb').value)||0,fat:parseInt(document.getElementById('nm-fat').value)||0});await sv('meals',D.meals);['nm-name','nm-cals','nm-pro','nm-carb','nm-fat'].forEach(id=>document.getElementById(id).value='');renderNutToday();renderNutHist();renderTiles();}
+async function delMeal(id){D.meals=D.meals.filter(m=>m.id!==id);await sv('meals',D.meals);renderNutToday();renderNutHist();}
+function renderNutHist(){const byDay={};D.meals.forEach(m=>{if(!byDay[m.date])byDay[m.date]={cals:0,pro:0,cnt:0};byDay[m.date].cals+=m.calories;byDay[m.date].pro+=m.protein;byDay[m.date].cnt++;});const days=Object.keys(byDay).sort((a,b)=>b.localeCompare(a));const avgC=days.length?Math.round(days.reduce((s,d)=>s+byDay[d].cals,0)/days.length):0;const avgP=days.length?Math.round(days.reduce((s,d)=>s+byDay[d].pro,0)/days.length):0;document.getElementById('nh-cals').textContent=avgC||'—';document.getElementById('nh-pro').textContent=avgP||'—';document.getElementById('nh-days').textContent=days.length;document.getElementById('nut-hist-list').innerHTML=days.map(d=>`<div class="card" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="flex:1;font-size:13px;font-weight:500">${d}</div><div style="text-align:right"><div style="font-size:14px;font-weight:700;color:${byDay[d].cals>D.calgoal?'#F09595':'var(--red)'}">${byDay[d].cals} cal</div><div style="font-size:10px;color:var(--t3)">${byDay[d].cnt} meals</div></div></div>`).join('')||'<div class="empty">no nutrition data yet</div>';}
+function renderNutPlan(){const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],byDay={};D.mealplan.forEach(p=>{if(!byDay[p.day])byDay[p.day]=[];byDay[p.day].push(p);});document.getElementById('nut-plan-list').innerHTML=days.map(day=>`<div class="pc"><div class="pd">${day}</div>${(byDay[day]||[]).map(p=>`<div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span class="badge bgray">${p.type}</span><span style="font-size:13px;flex:1">${p.meal}</span><button class="bi" onclick="delMealPlan(${p.id})">✕</button></div>`).join('')||'<div style="font-size:11px;color:var(--t3)">nothing planned</div>'}</div>`).join('');}
+async function addMealPlan(){const meal=document.getElementById('mp-meal').value.trim();if(!meal)return;D.mealplan.push({id:Date.now(),day:document.getElementById('mp-day').value,type:document.getElementById('mp-type').value,meal});await sv('mealplan',D.mealplan);document.getElementById('mp-meal').value='';renderNutPlan();}
+async function delMealPlan(id){D.mealplan=D.mealplan.filter(p=>p.id!==id);await sv('mealplan',D.mealplan);renderNutPlan();}
+// ═══════════════════════════════════════════
+// POPULATE SELECTS
+// ═══════════════════════════════════════════
+function populateSels(){const cls=SCLASSES.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');const saClass=document.getElementById('sa-class');if(saClass)saClass.innerHTML=cls;}
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+initSB();
+clock();
+setInterval(clock,30000);
+setInterval(renderWHardStop,60000);
+loadAll();
+</script>
+</body>
+</html>
